@@ -4,9 +4,14 @@ date: 2026-12-21
 ---
 # The graph query engine: how pods read pod data, how updates reach the graph, and who reads which partitions
 
-> **Created by Claude, awaiting proofread.** Not reviewed by a human - do not submit or circulate as approved.
+> proofread by Max
 
-This ADR holds three decision records about one component, the graph query engine. They were reviewed together on 2026-12-18 and depend on each other, so they share one document instead of three; each keeps the template's parts. DR-1 is the decision this ADR first recorded. DR-2 and DR-3 settle what DR-1 left to wording that could be read two ways: how updates reach the graph, and how the engine keeps each reader to its partitions.
+This ADR holds the decision records about the graph query engine. DR-1 is the decision this ADR recorded when it was accepted. DR-2 and DR-3 come from its review on 2026-12-18:
+
+* DR-2 settles a sentence of DR-1 that was read two ways: how updates reach the graph.
+* DR-3 replaces how a reader's partitions were fixed: the engine now holds each client's grant and enforces it.
+
+How pod-tools write, replace and remove their graph data is [ADR-0020](0020-pod-tools-write-replace-and-remove-their-own-graph-data.md).
 
 ## DR-1: Pods read pod data through a graph query engine
 
@@ -23,7 +28,7 @@ How do pods query pod data as a graph without reaching the graph itself?
 ### Decision Drivers
 
 * A pod's data reaches only a party entitled to it: a pod's screens and pod-tools read that pod alone.
-* The record store is the only thing that syncs. The graph on each device follows from the records, and nothing else writes it.
+* The record store is the only thing that syncs among a pod's members. The graph on each device follows from the records, and nothing else writes it.
 * One query reaches the data of several pod-tools.
 * A pod-tool decides which of its state is reflected in the graph and how, and may keep some of it out. A pod-tool added later reaches every reader this way, with no reader changed.
 * The engine depends on no pod-tool. Pod-tools use the engine's interface, and the record store and the engine work with no pod-tool present.
@@ -46,7 +51,7 @@ The graph query engine is the only way to the graph database:
 * **It depends on no pod-tool.** Pod-tools are consumers of that interface, not parts of the engine. The record store and the engine work with no pod-tool present, and a pod-tool is added or removed with no change to the engine.
 * **It keeps data apart in partitions,** and keeps every reader to the partitions it was granted. In the app a partition holds one pod's data; the engine gives a partition no other meaning. How the engine enforces the grant is DR-3.
 * **It answers queries.** It finds, counts and pages through the data by type, field, subject, pod-tool and partition, and reads the types the data is typed by.
-* **It searches by meaning.** It keeps indexes of texts with their vectors, and finds the texts nearest to a vector. It makes no vectors itself. Vectors are shared by every pod-tool of a pod and kept apart between pods, and they are synced across the member's own devices so that a new device does not compute them again. Computing them is not a pod-tool's job today; whether it becomes a utility pod-tool that the member never sees is for later.
+* **It searches by meaning.** It keeps indexes of texts with their vectors, and finds the texts nearest to a vector. It makes no vectors itself. Vectors are shared by every pod-tool of a pod and kept apart between pods. They are private records: kept in a store of their own and synced only between the member's own devices, so a new device doesn't compute them again ([ADR-0020](0020-pod-tools-write-replace-and-remove-their-own-graph-data.md)). No pod-tool computes them today. Whether a utility pod-tool that the member never sees will do it is left for later.
 * **It writes no records.** Every update reaches the graph through the record store first (DR-2).
 * **It owns the graph database.** No code outside the engine opens the database or uses its query language; every use of the database is one of the engine's interfaces.
 
@@ -54,13 +59,13 @@ The graph query engine is the only way to the graph database:
 
 ### Consequences
 
-* Good, because the record store stays the only thing that syncs, and a device's graph can be built again from it at any time.
+* Good, because the record store stays the only thing that syncs among a pod's members, and a device's graph can be built again from it at any time.
 * Good, because which partitions a read reaches is decided in one place, for every reader.
 * Good, because a query across pod-tools or across pods is one query.
 * Good, because the graph database and its schema can change behind the engine with no reader changed.
 * Bad, because data reaches the graph shortly after it reaches the record store, not at once: an artifact one pod-tool produces is readable by another through the engine some milliseconds later, and a large backlog over a longer time. How a screen hides that delay, as with optimistic updates, is the UI's design, not the engine's.
 * Neutral, because a pod-tool's state is readable only as far as it is materialized through the engine's interface. Pod-tools offer no other way to read their state, so what a pod-tool keeps out of the graph no other reader reaches.
-* Neutral, as this ADR establishes no means to ensure the data race conditions, such as "data is written to the graph but not yet synced to other Alice's devices" - this remains unresolved as out-of-scope for this ADR.
+* Bad, because this ADR doesn't handle concurrency. Data can be in the graph but not yet synced to Alice's other devices, and reads already wait minutes behind writes that hold the graph's lock. Both are open (More Information).
 
 ### Validation
 
@@ -98,11 +103,18 @@ The decision holds when no code reaches the graph database except through the en
 
 Two pathways for a change to reach a screen both make sense. In the first, the screens draw from the engine: a long list of forms is paged and searched by the engine, so the forms pod-tool needs no paging or search of its own and stays passive in this. In the second, the pod-tool is where a change first appears, so a form shows its new value at once and the change syncs after. A pod-tool draws nothing itself, since the screens are React Native or Kotlin, so the second pathway is about what the screen reads first, not about the pod-tool. The two are less at odds than they look: the engine's part, taking materialized updates and answering queries, is the same under either, which is why the question does not block this decision.
 
-## DR-2: Every update reaches the graph through the record store
+#### Open: concurrency
+
+This ADR doesn't decide how the engine handles concurrent work, and the problems are already real:
+
+* **Data in the graph that hasn't synced yet.** A device can hold graph data whose records haven't reached the member's other devices. What a reader may assume about such data is open.
+* **Reads waiting behind writes.** The chat load test measured this. A write holds the graph's one write lock for its whole duration. The chat pod-tool rewrote the whole chat as one key on every send, so each write took longer as the chat grew, and every read waited behind it. At about 5,000 messages, reading the newest 50 took about 1.5 minutes. The same read with nothing writing took under 0.1 s. How the engine lets reads and writes run at the same time without that cost is open.
+
+## DR-2: Every update reaches the graph from records that sync
 
 ### Context and Problem Statement
 
-DR-1 said the engine "takes writes only through its interface". Read one way, a pod-tool writes into the engine whenever its own state changes, and the record store is a separate concern of the pod-tool's. Read the other way, nothing reaches the graph that was not first registered in the record store. The review of 2026-12-18 found both readings in use.
+The accepted DR-1 said the engine "takes writes only through its interface". Read one way, a pod-tool writes into the engine whenever its own state changes, and keeps the record store up to date separately. Read the other way, nothing reaches the graph that wasn't first registered in the record store. The review of 2026-12-18 found both readings in use.
 
 An update comes from one of two places: the member, acting on this device, or another member's device, through sync. If the two take different paths into the graph, the same records can give different graphs on two devices, and a graph built again from the record store can differ from the one it replaces.
 
@@ -112,7 +124,8 @@ How does an update reach the graph?
 
 * The same records give the same graph on every device, and a graph built again from the record store reads the same as before.
 * An update from the member and an update from sync are handled the same way.
-* The engine is a library and knows nothing about the record store. A client may keep its data somewhere other than the record store, so the engine cannot depend on it.
+* Nothing is in the graph that doesn't sync. Not byte for byte, but in what it says: every piece of graph data comes from records that sync.
+* The engine, the pod-tools and the record store are separate, and each can be used without the others. So the engine can't depend on the record store.
 * An update can change several keys together, such as several entries added in one go.
 
 ### Considered Options
@@ -124,23 +137,24 @@ How does an update reach the graph?
 
 Chosen option: "Every update is registered in the record store first, and the graph follows from the record store", because it gives the graph one way in, the same for an update from the member and an update from sync.
 
+* **Graph data comes only from records that sync.** Nodes and relations come from data records, which sync through the record store. Vectors come from private records, which sync between the member's own devices ([ADR-0020](0020-pod-tools-write-replace-and-remove-their-own-graph-data.md)). A pod-tool can keep other data elsewhere, but it may not put that data into the graph. This is a rule for how the engine is used, not something the engine makes impossible.
 * **The record store first.** An update from the member and an update from sync are both registered in the record store before anything reaches the graph. Materialization cannot tell where an update came from.
 * **Materialization reads the record store only.** It turns what the record store holds into nodes and relations, and writes them through the engine's interface.
 * **The engine does not know the record store.** An adapter between the two carries the record store's updates to materialization; the engine sees only the updates it is handed.
-* **Updates may come in batches.** One update may cover several keys, written together, rather than one key at a time.
+* **Updates may come in batches.** One update may cover several keys. Each key is written whole, but the batch isn't written as one unit ([ADR-0020](0020-pod-tools-write-replace-and-remove-their-own-graph-data.md), DR-2).
 
-**Example:** Alice adds an entry to her list in pod "Ginger" while Bob's entry arrives by sync. Both are registered in the record store on Alice's phone; each registration starts the list pod-tool's materialization, which reads both entries from the record store and writes them through the engine. Alice's graph holds the same two nodes it would hold if both had come by sync.
+**Example:** Alice adds an entry to her list in pod "Ginger" while Bob's entry arrives by sync. Both are registered in the record store on Alice's phone. Materialization reads both entries from the record store and writes them through the engine. Alice's graph holds the same two nodes it would hold if both had come by sync.
 
 ### Consequences
 
 * Good, because the graph has one way in, and the graph built again from the record store reads the same as the one it replaces.
-* Good, because a pod-tool cannot put data into the graph that no other device can derive.
+* Good, because a pod-tool can't put data into the graph that no other device can derive.
 * Bad, because the member's own change reaches the graph only after the record store has registered it. A screen that must show it at once shows it before the graph does (DR-1, More Information).
 * Bad, because the adapter between the record store and the engine is one more part to build and keep.
 
 ### Validation
 
-The decision holds when every node in the graph can be traced to records in the record store, an update from the member and the same update from sync give the same graph, and the engine builds and runs with no record store present.
+The decision holds when every node in the graph can be traced to data records in the record store, every vector to private records, an update from the member and the same update from sync give the same graph, and the engine builds and runs with no record store present.
 
 ### Pros and Cons of the Options
 
@@ -166,7 +180,7 @@ Either the pod-tool reacts to the record store's update and materializes, or the
 
 ### Context and Problem Statement
 
-A partition is a tag on the data, not a database or a table of its own: every partition on a device lives in one graph, and the tag is checked on every access. So far a reader's partitions were fixed by the code that handed it its access, and a pod-tool declared at registration which partitions it reads, trusted because pod-tools are our own code.
+A partition is a tag on the data, not a database or a table of its own: every partition on a device lives in one graph, and the tag is checked on every access. Until now, the code that handed a reader its access fixed its partitions. A pod-tool declared at registration which partitions it reads, and was trusted, because pod-tools are our own code.
 
 Not every client will be a pod-tool of one pod. An assistant works across a member's pods and may send what it reads to a model outside the device. If the member granted it five pods of ten, it must not read the other five, whatever it asks for and whatever the code that registered it declared.
 
@@ -189,8 +203,8 @@ How does the engine keep each client to the partitions it may read?
 
 Chosen option: "The engine knows each client and its grant, and applies the grant to every query, like row-level security", because it is the only option in which a client cannot read beyond its grant.
 
-* **The engine knows its clients.** It keeps a registry of clients, knows which client a query comes from, and holds the partitions each client was granted. Which partitions a client is granted stays the application's and the member's decision, such as the member granting an assistant five pods; the engine holds the grant and enforces it.
-* **Every query is held to the grant.** A query that names no partition reads all the client's granted partitions. A query may name fewer. A query that names a partition outside the grant fails with a permission error; it does not quietly return less.
+* **The engine knows its clients.** It keeps a registry of clients, knows which client a query comes from, and holds the partitions each client was granted. The app and the member still decide which partitions a client is granted, for example when the member grants an assistant five pods. The engine holds the grant and enforces it.
+* **Every query is held to the grant.** A query that names no partition reads all the client's granted partitions. A query may name fewer. A query that names a partition outside the grant fails with a permission error. It doesn't quietly return less.
 * **The mechanism is the engine's own.** No client sees it, changes it or goes around it.
 
 **Example:** Alice grants her assistant five of her ten pods. The assistant asks for her medication records and gets those of the five pods. It asks for pod "Rio" alone, one of the five, and gets that pod's records. It asks for pod "Taxes", which Alice did not grant, and gets a permission error.
