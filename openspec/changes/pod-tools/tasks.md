@@ -9,6 +9,9 @@ Every scenario in this change's deltas is a test of `crates/pod-tools`, on a pod
 - [x] 1.1 ADR-0023: pod-tools every host shares are part of the platform
 - [x] 1.2 Deltas: mergeable-documents, notes, info
 - [ ] 1.3 ADR-0023, the three specs, the proposal and the design proofread by Max
+- [x] 1.4 ADR-0024: chat is a pod-tool, proposed, its delivery protocol left as open questions
+- [x] 1.5 Deltas: chat; notes reflected into the graph
+- [ ] 1.6 ADR-0024, the chat delta and the notes reflection proofread by Max
 
 ## 2. The crate implements this design
 
@@ -22,14 +25,19 @@ Every scenario in this change's deltas is a test of `crates/pod-tools`, on a pod
 - [x] 2.8 Info reflects its claims and their subjects, the newest record of a claim id standing and a subject as its newest claim names it; a made claim reads at once (D6)
 - [x] 2.9 Subjects found by id or name, forms derived from shapes and read back with blanks dropped
 - [x] 2.10 The crate's CLAUDE.md and its line in mee-pdn's CLAUDE.md describe this design
+- [x] 2.11 Notes reflect every note, folded, into the graph, of the host's type; a whole new text becomes one replace (D7)
+- [x] 2.12 The chat format, version 1; a blank message refused; an operation off the format and a second header shown as nothing (D8)
+- [x] 2.13 Every chat document the pod holds read as one chat; a message's author is its writer; a window read from the graph, newest messages oldest first (D8)
 
 ## 3. The crate in mee-pdn
 
 - [x] 3.1 `crates/pod-tools` in mee-pdn, named in the workspace's members, with its tests; nothing else in mee-pdn changes but the member line and the crate's line in `CLAUDE.md`
 - [x] 3.2 The crate passes mee-pdn's lints and checks: `just check` clean, and every crate it uses already in the workspace's lock
 - [x] 3.3 pdn-agent's Info runs on the crate, its own copy deleted, and its tests pass
+- [x] 3.4 pdn-agent hosts the four pod-tools over the pods' own records, natively on a computer and through the facade on a phone, its screens reading the graph alone
+- [x] 3.5 Bob on the phone and Alice on the computer read each other's messages, notes and claims from their own graphs
 
 ## 4. Gates
 
 - [x] 4.1 `openspec validate --all --strict` and `python3 -I scripts/check-docs.py` pass
-- [x] 4.2 mee-pdn's CI passes on the pull request
+- [ ] 4.2 mee-pdn's CI passes on the pull request

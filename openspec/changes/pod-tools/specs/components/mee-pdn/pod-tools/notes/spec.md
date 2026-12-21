@@ -4,7 +4,7 @@
 
 ## Purpose
 
-What a note is and how every reader folds it into the same text ([ADR-0023](../../../../architecture/adr/0023-pod-tools-every-host-shares-are-part-of-the-platform.md)). A note is a text the members of a pod edit together: a [mergeable-document](../mergeable-documents/spec.md) whose first operation is a header with its title, and whose other operations are batches of edits. Each character the note ever held is a node of a causal tree: an insert hangs a run of characters after the character it was typed after, a delete hides characters and keeps them in the tree, and a style step sets one attribute of some characters. The text is a walk of the tree, ordered by Lamport clocks, so it reads the same on every device whatever order the batches arrived in, and no wall clock orders anything. Rich text has three attributes: bold, italic and underline.
+What a note is and how every reader folds it into the same text ([ADR-0023](../../../../architecture/adr/0023-pod-tools-every-host-shares-are-part-of-the-platform.md)). A note is a text the members of a pod edit together: a [mergeable-document](../mergeable-documents/spec.md) whose first operation is a header with its title, and whose other operations are batches of edits. Each character the note ever held is a node of a causal tree: an insert hangs a run of characters after the character it was typed after, a delete hides characters and keeps them in the tree, and a style step sets one attribute of some characters. The text is a walk of the tree, ordered by Lamport clocks, so it reads the same on every device whatever order the batches arrived in, and no wall clock orders anything. Rich text has three attributes: bold, italic and underline. Notes reflect every note, folded, into their zone of the graph through the graph query engine's interface ([ADR-0019](../../../../architecture/adr/0019-pods-read-through-a-graph-query-engine.md)), where readers read it; the type a note is written as is the host's.
 
 ## ADDED Requirements
 
@@ -97,6 +97,7 @@ A writer SHALL turn an editor's changes into the steps of the batch being typed,
 - A replaced range becomes a delete step for the characters it held, and an insert step after the character before it.
 - A key typed right after the batch's last character, with no newer step seen since, extends that insert step rather than adding one.
 - A change of style becomes one style step per attribute and value that changed, for the characters it changed on. An attribute the change did not touch is not written.
+- A whole new text the editor hands over at once becomes one replace: the characters between the text's common start and common end with the note's are deleted, and the new middle is inserted after the character before them, in that character's style.
 
 A batch SHALL be due from 1,000 steps or 256 KiB on, whether or not the editor paused. A batch over 1,048,576 bytes, what one operation of a mergeable-document takes on a phone, SHALL NOT be written. When a batch goes out otherwise, and how a failed write is tried again, are the host's.
 
@@ -126,3 +127,19 @@ A batch SHALL be due from 1,000 steps or 256 KiB on, whether or not the editor p
 
 - **WHEN** a writer types a run of 1,048,576 scalars in one batch and writes it
 - **THEN** the batch is due, the write is refused as too large, and the note holds its header alone
+
+#### Scenario: A whole new text becomes one replace
+
+- **WHEN** a note reads "Hello world" and the editor hands over "Hello brave new world", then "Help world"
+- **THEN** the first is one insert of "brave new " after the space, nothing deleted, and the note then folds as "Help world"
+
+### Requirement: Every note the pod holds is reflected into the graph
+
+Notes SHALL write every note the pod holds into notes' zone of the pod's partition of the graph: the note's document as one key, holding one node of the type the host names, with the note's title and its text as the fold reads it, its placer as its author, and the newest time of its header and batches. A key SHALL be written again when the note's batches or malformed operations have grown since it was written. A reader SHALL read notes from the graph alone. A note created or edited through notes SHALL be caught up before the call returns, so its writer reads it at once.
+
+**Example:** Alice creates the note "Vet" and writes "Monday 10:00" in it. Once the records reach Bob's phone and his notes catch up, Bob reads "Vet", "Monday 10:00", by Alice, from his own graph. He makes it "Monday 10:30", and Alice reads that from hers after her catch-up; the note is still Alice's.
+
+#### Scenario: A note is read by the other member from their own graph
+
+- **WHEN** Alice creates a note and writes in it, and Bob, a member of the pod with a graph of his own, lists his notes before and after his notes catch up, and then edits the note
+- **THEN** before, he lists none; after, he reads Alice's title and text; and Alice, after her catch-up, reads Bob's edit, with herself still the note's author

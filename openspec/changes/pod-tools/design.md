@@ -10,21 +10,23 @@ The record store keeps a pod's records, and the pods service hands them out with
 
 **Goals:**
 
-- One crate that any host links, with notes and Info, and the reading of mergeable-documents they rest on.
+- One crate that any host links, with notes, Info and chat, and the reading of mergeable-documents they rest on.
+- Every pod-tool's content reflected into the graph, so a host's screens read it from there alone.
 - The note format read and written byte for byte as the existing implementation does, held to it by the shared vectors.
 - Info's claims on the platform's own claim kind, reflected into the graph by Info itself.
 
 **Non-Goals:**
 
 - A change to the record store, the pods service or the graph query engine.
-- A merge for content other than notes, a bound on a note's history, and deletion.
+- A merge for content other than notes and chat, a bound on a note's or a chat's history, and deletion.
+- How chat messages travel faster than the record store's sync, and notifications ([ADR-0024](../../specs/architecture/adr/0024-chat-is-a-pod-tool.md)'s open questions).
 - Anything a person or a model sees.
 
 ## Decisions
 
 ### D1: One crate, reaching the record store through the host
 
-`crates/pod-tools` holds the three capabilities as modules: `mergeable`, `notes` and `info`. It reaches a pod's record store through the `Records` trait: one identity's access to one pod, with place, append, read, operations and list. The host implements it over the runtime's pods service, or over whatever store it has. The crate depends on `pdn-types`, for the record kinds and references, and on the graph query engine. Its tests implement the trait over a real runtime.
+`crates/pod-tools` holds the four capabilities as modules: `mergeable`, `notes`, `info` and `chat`. It reaches a pod's record store through the `Records` trait: one identity's access to one pod, with place, append, read, operations and list. The host implements it over the runtime's pods service, or over whatever store it has. The crate depends on `pdn-types`, for the record kinds and references, and on the graph query engine. Its tests implement the trait over a real runtime.
 
 **Example:** on Alice's phone the host implements `Records` for Alice in pod "Ginger" with five calls of `PodsService`: `put_record`, `append_op`, `read`, `read_ops` and `list_records`. A test does the same in about 50 lines (`tests/common/mod.rs`).
 
@@ -33,7 +35,7 @@ The record store keeps a pod's records, and the pods service hands them out with
 - The crate calls the runtime's pods service itself.
   - **Cons:** every host that links the crate builds the runtime, and a host with records elsewhere, such as an application's own prototype store, cannot use it.
 - A crate per pod-tool.
-  - **Cons:** three components in one change, and the reading of mergeable-documents split from the formats that use it.
+  - **Cons:** four components in one change, and the reading of mergeable-documents split from the formats that use it.
 
 ### D2: A document is of a format by its placer's header
 
@@ -97,26 +99,45 @@ Info writes its claims and their subjects into the graph itself (`Info::catch_up
 
 ### D7: What stays with the host
 
-The host gives Info the ontology's types a claim can carry and the default subject type (`Types`), decides when a batch goes out beyond its being due and when Info catches up, retries a failed write, and builds its screens and its tools for a model over the typed interface. A note is not reflected into the graph: its type belongs to an application's ontology.
+The host gives each pod-tool the types of its ontology it writes: a claim's types and the default subject type for Info (`Types`), a note's type for notes and a message's type for chat. It decides when a batch goes out beyond its being due and when each pod-tool catches up, retries a failed write, and builds its screens and its tools for a model over the typed interface, reading what it shows from the graph.
 
-**Example:** pdn-agent passes the `mee:` entity types with fields and `mee:Subject:v1`, flushes a note's batch after a pause of a second, and offers Info's `find_claims` and `make_claim` to its model, each a call of the crate.
+**Example:** pdn-agent passes the `mee:` entity types with fields and `mee:Subject:v1` to Info, `app:Note:v1` to notes and `app:Message:v1` to chat, catches every pod up once a second, and its screens read a chat window, the notes and the claims from the graph alone.
 
 **Rejected alternatives:**
 
-- The crate carries an ontology and a note type.
+- The crate carries an ontology, or a note's and a message's types.
   - **Cons:** the platform takes on an application's types, which the graph query engine keeps out too.
+- A note stays out of the graph, read by the host from its records.
+  - **Cons:** a host's screens then read notes through the records and everything else through the graph, and a reader of the graph, a model or a search, never sees a note.
+
+### D8: Chat is messages appended to chat documents
+
+A pod's chat is every message of every chat document the pod holds ([ADR-0024](../../specs/architecture/adr/0024-chat-is-a-pod-tool.md)). A chat document is a mergeable-document whose placer's first operation is the chat header, version 1, so D2 finds chat documents as it finds notes. A message is one operation: a random id, the writer's clock, an optional message it answers, and its text. A member sends by appending to the chat document with the oldest header, and places one only where the pod holds none. Chat's catch-up writes each chat document as one key of chat's zone, a node per message named by its id, and writes a key again, whole, when its document's operations have grown. A screen reads a window of the graph's messages, newest first by the writers' clocks and returned oldest first (`Chat::window`), over the graph query engine's pages.
+
+**Example:** Bob, offline, places a chat document and writes "from Bob" at 10:00:01; Alice, offline, places another and writes "from Alice" at 10:00:02. Once both documents reach both devices, each catch-up writes two keys, and a window of 10 on either device reads "from Bob", then "from Alice".
+
+**Rejected alternatives:**
+
+- One record per message, of the claim kind.
+  - **Cons:** a claim is a statement about a subject, placed once; a long chat becomes thousands of records, each listed on every catch-up.
+- Order messages by a Lamport clock, as a note orders characters.
+  - **Pros:** no device's clock can misplace a message.
+  - **Cons:** a window then cannot be read as a page of the graph ordered by time; it is a question for the chat's next version, with ADR-0024's open questions.
+- Merge concurrent chat documents into one by moving messages.
+  - **Cons:** a write that rewrites what another member wrote, for nothing a reader needs: reading both documents as one already loses nothing.
 
 ## Operating conditions
 
 - **Several devices of one member**: each writes under the member's name with its own author; a note's batches carry random ids, so two devices' batches never collide, and the fold takes them as any two writers'.
-- **An unstable connection**: a batch whose parent has not arrived stays unseen until it does; a claim another member made is reflected when it arrives and Info catches up.
-- **Clocks that disagree**: a note's order uses no clock. Of two records of one claim id, the one with the later writer's clock stands, so a writer whose clock is ahead wins.
+- **An unstable connection**: a batch whose parent has not arrived stays unseen until it does; a claim, a note's batch or a message another member wrote is reflected when it arrives and its pod-tool catches up. Two members who start the chat while apart each place a chat document, and both read as one chat once they meet.
+- **Clocks that disagree**: a note's order uses no clock. Of two records of one claim id, the one with the later writer's clock stands, so a writer whose clock is ahead wins. A chat's messages are ordered by their writers' clocks, so a message from a device whose clock is behind shows earlier than it was sent.
 - **A restart**: nothing is kept in memory but the batch being typed, which the host writes before it quits; the graph is caught up from the records again.
 - **A membership that moves**: the record store keeps a departed member's operations and claims, and the pod-tools read them as any other.
 
 ## Risks / Trade-offs
 
-- Every read of a pod's notes reads every operation of every mergeable-document in the pod, and every catch-up reads every claim record. Fine for hundreds of each; thousands will show.
+- Every catch-up of notes and of chat reads every operation of every mergeable-document in the pod, and every catch-up of Info reads every claim record. Fine for hundreds of each; thousands will show, and a chat grows to thousands first.
+- A message shows on another device only after the record store's sync and that device's next catch-up: about a second after the records arrive when the host catches up every second.
 - Info catches up one pod at a time, so many small pods new to a graph load key by key even where together they are over the graph query engine's bulk threshold. Five new pods of 4 claims each write 20 nodes one key at a time, where pdn-agent's own catch-up, before it moved onto the crate, loaded them in one bulk load.
 - Two members who make a claim under the same id at once each place a record; one stands, by the writers' clocks, and the other is kept and not read.
 - A host in another language reads notes only through its own implementation, held to this one by the shared vectors alone.
@@ -124,6 +145,8 @@ The host gives Info the ontology's types a claim can carry and the default subje
 ## Migration Plan
 
 pdn-agent, where Info's prototype lives, moves onto the crate: its Info becomes the crate's, and its own copy is deleted once its tests pass against it. Its claims, written as immutable-documents, are not read by the crate: the prototype's pods start empty again.
+
+pdn-agent's apps host the four pod-tools over the pods' own records: its computer app over the runtime, its phone app over the mobile facade, each with a graph of its own that a catch-up fills every second and its screens read alone. Its own chat, through which its agents are spoken to, stays as it is: that conversation is the assistant's, not the members'.
 
 ## Open Questions
 
