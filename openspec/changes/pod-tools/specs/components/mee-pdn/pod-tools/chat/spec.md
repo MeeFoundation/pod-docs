@@ -68,7 +68,7 @@ A message's author SHALL be the member the record store names as the writer of i
 
 ### Requirement: Every message is reflected into the graph and read from there
 
-Chat SHALL write the messages of every chat document the pod holds into chat's zone of the pod's partition of the graph, the document as one key and each message as one node named by its id, of the type the host names, with its text, the message it answers, its author and its time. A key SHALL be written again, whole, when its document's operations have grown since it was written. A reader SHALL read the chat from the graph alone, as a window: the newest messages up to a count, or the ones before an offset from the newest, oldest first, with how many the chat holds in all. A message sent SHALL be caught up before the send returns, so its writer reads it at once.
+Chat SHALL write the messages of every chat document the pod holds into chat's zone of the pod's partition of the graph, each message as a key of its own, under its document's key and its id, holding one node named by its id, of the type the host names, with its text, the message it answers, its author and its time. A message's key SHALL be written once, when chat first finds the message, and a catch-up SHALL write only the messages it has not written before. A reader SHALL read the chat from the graph alone, as a window: the newest messages up to a count, or the ones before an offset from the newest, oldest first, with how many the chat holds in all. A message sent SHALL be caught up before the send returns, so its writer reads it at once.
 
 **Example:** the chat of pod "Ginger" holds 5 messages. A window of 2 reads messages 4 and 5; a window of 2 at offset 2 reads messages 2 and 3; both say the chat holds 5.
 
@@ -81,3 +81,8 @@ Chat SHALL write the messages of every chat document the pod holds into chat's z
 
 - **WHEN** Alice sends 5 messages, and reads a window of 2, and a window of 2 at offset 2
 - **THEN** the first holds messages 4 and 5, the second messages 2 and 3, and both say the chat holds 5
+
+#### Scenario: A catch-up writes only the messages that are new
+
+- **WHEN** Alice's chat holds 5 messages, a sixth is appended to its document, and her chat catches up twice
+- **THEN** the first catch-up writes the sixth message's key alone and replaces none, the second writes nothing, and the window holds 6 messages
