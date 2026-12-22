@@ -68,3 +68,8 @@ A chat message longer than 65,536 bytes SHALL be refused before anything is writ
 - **WHEN** a message of 65,537 bytes is sent
 - **THEN** it is refused, and the pod holds no record of it
 
+#### Scenario: A claim over the bound is left out
+
+- **WHEN** a pod holds a claim record whose value is over 65,536 bytes, beside one within it, and Info catches up
+- **THEN** the graph holds the claim within the bound alone, and the other is reported as left out
+
