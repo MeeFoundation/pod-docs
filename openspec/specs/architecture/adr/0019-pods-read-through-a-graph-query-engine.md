@@ -4,7 +4,7 @@ date: 2026-12-22
 ---
 # The graph query engine: how pods read pod data, how updates reach the graph, and who reads which partitions
 
-> proofread by Max as of 2026-12-21. **Changes made by Claude on 2026-12-22 await proofread.**
+> proofread by Max
 
 This ADR holds the decision records about the graph query engine. DR-1 is the decision this ADR recorded when it was accepted. DR-2 and DR-3 come from its review on 2026-12-18:
 

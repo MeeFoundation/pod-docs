@@ -4,7 +4,7 @@ date: 2026-12-22
 ---
 # Pod-tools reach the record store through a data access layer
 
-> **Created by Claude, awaiting proofread.** Not reviewed by a human - do not submit or circulate as approved.
+> proofread by Max
 
 This ADR records what the data access layer should be: wishes about an ideal layer, as agreed in the review of ADR-0019 and ADR-0020 on 2026-12-18. How the layer is built is left to pod-engine's maintainer.
 

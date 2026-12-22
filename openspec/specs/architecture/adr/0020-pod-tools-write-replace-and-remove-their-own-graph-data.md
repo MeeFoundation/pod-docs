@@ -4,7 +4,7 @@ date: 2026-12-22
 ---
 # Pod-tools: the makers of pod data, the drivers of its graph data's lifecycle, and versioned whole
 
-> proofread by Max as of 2026-12-21. **Changes made by Claude on 2026-12-22 await proofread.**
+> proofread by Max
 
 This ADR holds the decision records about [pod-tools](../language/pod-tool.md). DR-1 to DR-3 were reviewed on 2026-12-18 and, with DR-4, on 2026-12-22. How a pod's data reaches the graph, and who may read which partition, are the graph query engine's records in [ADR-0019](0019-pods-read-through-a-graph-query-engine.md). How a pod-tool's records reach the record store is the data access layer, [ADR-0022](0022-pod-tools-reach-the-record-store-through-a-data-access-layer.md).
 
