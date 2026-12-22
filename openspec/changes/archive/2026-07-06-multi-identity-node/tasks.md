@@ -21,7 +21,7 @@
 - [x] 3.2 Simplify the tests over it: `device_linking.rs` replaces its inline provisioning; `multi_identity.rs`'s helper shrinks to provisioning plus test fixtures (peer connection, data namespace)
 - [x] 3.3 Run `just precommit-check` and fix fallout
 
-## 4. Spec corrections in mia-docs
+## 4. Spec corrections in pod-docs
 
 - [x] 4.1 Edit `openspec/specs/components/mee-pdn/invariants.md`, Invariant 1: remove the `SelfOwned` ingest-policy mechanism, leaving the store ticket as the sole enforcing mechanism (bearer today, identity-bound with UWill; the spec states the present, not the removal's history)
 - [x] 4.2 Add an open-question note to `openspec/changes/archive/2026-07-20-subset-rbsr/design.md`: D4 ("own-identity is fully authorized", "same-identity peer") predates multi-identity nodes and must be reread as "a peer holding one of the identities this node hosts"; its proposal's "Unaffected: ingest gate" line and the `sync_two_nodes` repurposing plan also predate this change (the test is deleted, the baseline is ungated)
