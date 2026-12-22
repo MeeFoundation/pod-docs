@@ -56,6 +56,6 @@ A task that makes a scenario real is done when its test fails with the mechanism
 
 ## 7. The texts around the crate
 
-- [x] 7.1 Add the glossary entries `role-statement.md`, `record-key.md` and `device-id.md` under `architecture/language/`, and link the first use of each term in the 4 delta specs. Verify `python3 -I scripts/check-docs.py` passes in `mia-docs/`.
+- [x] 7.1 Add the glossary entries `role-statement.md`, `record-key.md` and `device-id.md` under `architecture/language/`, and link the first use of each term in the 4 delta specs. Verify `python3 -I scripts/check-docs.py` passes in `pod-docs/`.
 - [x] 7.2 Put the bytes the crate writes into the examples that hold placeholders: the role statement of design D2 and of the role-statement spec, and the device id of design D4 and of the role-statement spec. Verify each against a test's output.
-- [x] 7.3 Run `just check` and `just test -p pdn-keri -p kerita -p kerita-cesr`, and `openspec validate --all --strict` in `mia-docs/`. Verify all 3 pass.
+- [x] 7.3 Run `just check` and `just test -p pdn-keri -p kerita -p kerita-cesr`, and `openspec validate --all --strict` in `pod-docs/`. Verify all 3 pass.

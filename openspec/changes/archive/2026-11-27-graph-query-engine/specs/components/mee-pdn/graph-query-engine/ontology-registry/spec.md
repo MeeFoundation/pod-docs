@@ -4,20 +4,20 @@
 
 ## Purpose
 
-The types the graph query engine's graph is typed by ([ADR-0019](../../../../architecture/adr/0019-pods-read-through-a-graph-query-engine.md)): one registry, loaded into the graph from layers, mia-ontologies first and the application ontology on top, and read from the graph by everything that needs a type, a shape or a type's generalizations. A registry has five tables: the types, the fields, which type has which field, which type a field's value is, and which type extends which. Terms as in the engine's [vocabulary](../vocabulary.md).
+The types the graph query engine's graph is typed by ([ADR-0019](../../../../architecture/adr/0019-pods-read-through-a-graph-query-engine.md)): one registry, loaded into the graph from layers, elepod-ontologies first and the application ontology on top, and read from the graph by everything that needs a type, a shape or a type's generalizations. A registry has five tables: the types, the fields, which type has which field, which type a field's value is, and which type extends which. Terms as in the engine's [vocabulary](../vocabulary.md).
 
 ## ADDED Requirements
 
 ### Requirement: The registry is loaded layer on layer, and a broken one is refused whole
 
-The graph SHALL be typed by one registry loaded from layers in order, mia-ontologies first and the application ontology on top. The library client SHALL provide the layers when it opens the graph; the engine SHALL carry no registry of its own. A later layer MAY use and extend the types of an earlier one, and SHALL NOT define a type or a field that is already defined, by an earlier layer or by itself. A registry SHALL be refused whole, and nothing of it loaded, when a type or a field is defined twice, when a relation names a type or a field the registry does not hold, or when a field a type has carries no value type.
+The graph SHALL be typed by one registry loaded from layers in order, elepod-ontologies first and the application ontology on top. The library client SHALL provide the layers when it opens the graph; the engine SHALL carry no registry of its own. A later layer MAY use and extend the types of an earlier one, and SHALL NOT define a type or a field that is already defined, by an earlier layer or by itself. A registry SHALL be refused whole, and nothing of it loaded, when a type or a field is defined twice, when a relation names a type or a field the registry does not hold, or when a field a type has carries no value type.
 
-**Example:** the application ontology loaded on top of mia-ontologies holds `app:Message:v1` and `mee:PetMedicationRecord:v1` side by side. The application ontology loaded on top of itself is refused with "type 'app:text-content:v1' is defined twice", its first type.
+**Example:** the application ontology loaded on top of elepod-ontologies holds `app:Message:v1` and `mee:PetMedicationRecord:v1` side by side. The application ontology loaded on top of itself is refused with "type 'app:text-content:v1' is defined twice", its first type.
 
-#### Scenario: The application ontology loads on top of mia-ontologies
+#### Scenario: The application ontology loads on top of elepod-ontologies
 
-- **WHEN** the registry is loaded from mia-ontologies and the application ontology
-- **THEN** it holds the application ontology's types, among them `app:UnstructuredText:v1`, `app:Message:v1`, `app:Note:v1`, `app:CanvasElement:v1`, `app:Attachment:v1`, `app:CalendarEvent:v1` and `app:Recurrence:v1`, and mia-ontologies' types beside them, and mia-ontologies loaded alone holds no `app:` type
+- **WHEN** the registry is loaded from elepod-ontologies and the application ontology
+- **THEN** it holds the application ontology's types, among them `app:UnstructuredText:v1`, `app:Message:v1`, `app:Note:v1`, `app:CanvasElement:v1`, `app:Attachment:v1`, `app:CalendarEvent:v1` and `app:Recurrence:v1`, and elepod-ontologies' types beside them, and elepod-ontologies loaded alone holds no `app:` type
 
 #### Scenario: A registry that defines a type twice is refused
 

@@ -25,7 +25,7 @@ EllepodApp{`client`}->EllepodCode{`library client`}->Tool{`kind`:"notes"}-writes
 | term | meaning | in the example |
 |---|---|---|
 | graph | One database, kept in the library client's directory, holding the registry, the clients' registrations and every partition. In the app, one graph for each identity on a device. | Alice's graph on her phone |
-| registry | The types and fields the graph is typed by. It is provided by the `client`s | mia-ontologies, with the application ontology on top. The library client provides it when it opens the graph, and it is loaded when the graph is made. `app:Note:v1` and its field `content` |
+| registry | The types and fields the graph is typed by. It is provided by the `client`s | elepod-ontologies, with the application ontology on top. The library client provides it when it opens the graph, and it is loaded when the graph is made. `app:Note:v1` and its field `content` |
 | partition | A named part of the graph, kept apart from every other. The application chooses what a partition stands for; the engine gives it no other meaning. | the partition `ginger`, for the pod "Ginger" |
 | zone | Everything one client wrote in one partition: every node and relation there stamped with that client's kind. A zone records who wrote what; it keeps nothing from a reader of its partition. | the notes of `Tool {notes}` in `ginger` |
 | key | The client's name for one unit of its writes within a zone. Writing a key replaces everything the key held; removing it takes everything out. A key may hold several nodes. | the key `n1`, holding the note `n1`; the key `thread`, holding three messages |
