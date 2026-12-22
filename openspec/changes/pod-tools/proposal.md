@@ -21,7 +21,7 @@ A pod's records mean nothing to pod-engine: the record store keeps payloads as o
 ## Out of Scope
 
 - The board's format, which is a mergeable-document too and follows as a change of its own.
-- How chat messages could travel faster than the record store's sync, what triggers a catch-up, notifications, and batching a long chat's history: ADR-0024's open questions.
+- How chat messages could travel faster than the record store's sync, notifications, and batching and trimming a long chat's history: see the starter record ADR-0024.
 - The conversation with an assistant, which is not the members' chat.
 - Deleting a claim or a note, which waits on record deletion (the open change `pods-record-deletion`).
 - Bounding a note's history: a note keeps every operation for as long as the pod lives.
