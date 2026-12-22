@@ -6,7 +6,7 @@ Every scenario in this change's deltas is a test of `crates/pod-tools`, on a pod
 
 ## 1. Specification
 
-- [x] 1.1 ADR-0023: pod-tools every host shares are part of the platform
+- [x] 1.1 ADR-0023: pod-tools that apps share ship in pod-engine
 - [x] 1.2 Deltas: mergeable-documents, notes, info
 - [ ] 1.3 ADR-0023, the three specs, the proposal and the design proofread by Max
 - [x] 1.4 ADR-0024: chat is a pod-tool, proposed, its delivery protocol left as open questions

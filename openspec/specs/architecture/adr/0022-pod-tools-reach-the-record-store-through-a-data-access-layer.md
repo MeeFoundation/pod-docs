@@ -10,9 +10,9 @@ This ADR records what the data access layer should be: wishes about an ideal lay
 
 ## Context and Problem Statement
 
-A pod-tool keeps its content as data records in the pod's record store, which syncs among the pod's members ([ADR-0020](0020-pod-tools-write-replace-and-remove-their-own-graph-data.md)). Today a pod-tool writes keys and values into the record store itself. The record store gives it no space of its own, so a pod-tool reads every record of the pod to find its own, and the records grow with every change.
+A pod-tool keeps its content as [data records](../language/data-record.md) in the pod's record store, which syncs among the pod's members ([ADR-0020](0020-pod-tools-write-replace-and-remove-their-own-graph-data.md)). Today a pod-tool writes keys and values into the record store itself. The record store gives it no space of its own, so a pod-tool reads every record of the pod to find its own, and the records grow with every change.
 
-Writing to the record store isn't a plain key-value write. Every record carries metadata for the hash chain of the device that wrote it ([ADR-0017](0017-keri-identity-layer.md)). Deleting a record leaves a tombstone: its content goes and its metadata stays ([ADR-0020](0020-pod-tools-write-replace-and-remove-their-own-graph-data.md), DR-2). A pod-tool can't manage the hash chain, and shouldn't have to. Every record also costs that metadata, however small its content. One record per chat message would make the store grow far faster than the chat.
+Writing to the record store isn't a plain key-value write. Every record carries metadata for the hash chain of the device that wrote it ([ADR-0017](0017-keri-identity-layer.md)). Deleting a record leaves a tombstone: its content goes and its metadata stays ([ADR-0017](0017-keri-identity-layer.md), DR-17). A pod-tool can't manage the hash chain, and shouldn't have to. Every record also costs that metadata, however small its content. One record per chat message would make the store grow far faster than the chat.
 
 How should a pod-tool put its data into the record store?
 
@@ -37,12 +37,12 @@ Chosen option: "A data access layer with generic types, plus types of its own fo
 What the layer should be:
 
 * **No pod-tool writes the record store directly.** A pod-tool hands its data to the data access layer, in the layer's terms, and the layer decides how the data is stored. A pod-tool never chooses the record store's keys or values.
-* **The layer handles everything below the data.** It writes the hash chain and the metadata each record needs, compresses what is worth compressing, and deletes by tombstone.
+* **The layer handles everything below the data.** It writes the hash chain and the metadata each record needs, records the version of the pod-tool that wrote it ([ADR-0020](0020-pod-tools-write-replace-and-remove-their-own-graph-data.md), DR-4), compresses what is worth compressing, and deletes by tombstone.
 * **The pod-tool decides the layout.** It decides how its data is split into pieces and what each piece holds, using the layer's types.
 * **The layer offers a set of types.** Text, which the layer compresses. Binary, which it stores exactly as given, because data such as video is already compressed. Further types are still to be chosen. Data that fits no type can't be stored as it is; the pod-tool converts it to one of the types first.
 * **Small items go in larger pieces.** One record per small item, such as a chat message, isn't allowed, because the record's metadata would cost more than the item.
 * **Pod-tools with complex needs get a type of their own.** For chat, the layer offers a chat archive: messages kept in compressed batches, with an index of the messages each batch holds and whether each is still there. Deleting a message is still one request to the layer. The layer marks the message deleted in the index and no longer returns it.
-* **Deletion is a tombstone.** Content goes and metadata stays, as for every record (ADR-0020, DR-2).
+* **Deletion is a tombstone.** Content goes and metadata stays, as for every record (ADR-0017, DR-17).
 * **The graph query engine doesn't use the layer.** The layer sits between a pod-tool and the record store, and nothing in the engine depends on it.
 
 **Example:** Alice deletes the message "Ginger had her pill" in her pod's chat. The chat pod-tool asks the data access layer to delete that message. The message is one of 200 in a compressed batch, and the layer marks it deleted in the batch's index. From then on the layer leaves the message out whenever the batch is read, so it doesn't reach the graph and no reader sees it.
@@ -88,4 +88,4 @@ This is how pod-tools work today.
 * **Removing a deleted message's content.** A tombstone removes a record's content. A message deleted inside a batch is only marked in the index, and its content stays in the batch until the batch is rewritten. When the content has to go is open.
 * **Keeping each pod-tool to its own records.** Today nothing in the record store separates one pod-tool's records from another's. Whether the layer keeps each pod-tool to its own records is open.
 
-The record store doesn't delete anything yet. The open change `pods-record-deletion` proposes how it will.
+The record store doesn't delete anything yet.

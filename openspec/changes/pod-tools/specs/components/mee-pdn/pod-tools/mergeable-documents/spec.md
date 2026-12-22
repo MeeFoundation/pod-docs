@@ -4,7 +4,7 @@
 
 ## Purpose
 
-How a pod-tool reads the mergeable-documents of its own format among every mergeable-document a pod holds ([ADR-0023](../../../../architecture/adr/0023-pod-tools-every-host-shares-are-part-of-the-platform.md)). The record store labels a record by its kind alone, and any member may append an operation to any mergeable-document ([pdn-node pods](../../pdn-node/pods/spec.md)). So a pod-tool recognises its documents by what their operations say, and counts what it cannot read rather than guessing at it. A pod-tool reaches the record store through an interface its host provides: one identity's access to one pod, writing every record under that identity's own name.
+How a pod-tool reads the mergeable-documents of its own format among every mergeable-document a pod holds ([ADR-0023](../../../../architecture/adr/0023-pod-tools-that-apps-share-ship-in-pod-engine.md)). The record store labels a record by its kind alone, and any member may append an operation to any mergeable-document ([pdn-node pods](../../pdn-node/pods/spec.md)). So a pod-tool recognises its documents by what their operations say, and counts what it cannot read rather than guessing at it. A pod-tool reaches the record store through an interface its host provides: one identity's access to one pod, writing every record under that identity's own name.
 
 ## ADDED Requirements
 

@@ -4,7 +4,7 @@
 
 ## Context
 
-The record store keeps a pod's records, and the pods service hands them out with their writers and no meaning ([pdn-node pods](../../specs/components/mee-pdn/pdn-node/pods/spec.md)). The graph query engine holds what pod-tools reflect into it and reads no record ([ADR-0019](../../specs/architecture/adr/0019-pods-read-through-a-graph-query-engine.md)). [ADR-0023](../../specs/architecture/adr/0023-pod-tools-every-host-shares-are-part-of-the-platform.md) puts the pod-tools that hosts share into the platform, between the two. Two of them exist already, each inside an application: notes, as a mergeable-document format with a written specification and shared test vectors, and Info, as claims written into the record store and reflected into the graph by an application's own catch-up.
+The record store keeps a pod's records, and the pods service hands them out with their writers and no meaning ([pdn-node pods](../../specs/components/mee-pdn/pdn-node/pods/spec.md)). The graph query engine holds what pod-tools reflect into it and reads no record ([ADR-0019](../../specs/architecture/adr/0019-pods-read-through-a-graph-query-engine.md)). [ADR-0023](../../specs/architecture/adr/0023-pod-tools-that-apps-share-ship-in-pod-engine.md) puts the pod-tools that apps share into pod-engine, between the two. Two of them exist already, each inside an application: notes, as a mergeable-document format with a written specification and shared test vectors, and Info, as claims written into the record store and reflected into the graph by an application's own catch-up.
 
 ## Goals / Non-Goals
 
@@ -13,7 +13,7 @@ The record store keeps a pod's records, and the pods service hands them out with
 - One crate that any host links, with notes, Info and chat, and the reading of mergeable-documents they rest on.
 - Every pod-tool's content reflected into the graph, so a host's screens read it from there alone.
 - The note format read and written byte for byte as the existing implementation does, held to it by the shared vectors.
-- Info's claims on the platform's own claim kind, reflected into the graph by Info itself.
+- Info's claims on the record store's claim kind, reflected into the graph by Info itself.
 
 **Non-Goals:**
 
@@ -21,6 +21,10 @@ The record store keeps a pod's records, and the pods service hands them out with
 - A merge for content other than notes and chat, a bound on a note's or a chat's history, and deletion.
 - How chat messages travel faster than the record store's sync, and notifications ([ADR-0024](../../specs/architecture/adr/0024-chat-is-a-pod-tool.md)'s open questions).
 - Anything a person or a model sees.
+
+## Follow-ups from the ADRs
+
+Two decisions came after this change was built, and it doesn't meet them yet. [ADR-0019](../../specs/architecture/adr/0019-pods-read-through-a-graph-query-engine.md), DR-2 has the graph query engine call a registered materialization, where these pod-tools write into the graph themselves. ADR-0020, DR-4 has every data record name the version that wrote it and a newer record shown rather than dropped; here a record the pod-tool can't read is counted as malformed.
 
 ## Decisions
 
@@ -66,7 +70,7 @@ A note's text is the fold of its batches, as the notes capability states: each c
 
 ### D4: The merge runs in the pod-tool on every reader
 
-The fold runs in the notes pod-tool, on each reader, from the operations the reader holds and the batches it has written but not read back yet. The platform below stays as it is: the pods service hands out operations, and the crate folds them. A note keeps every operation for as long as the pod lives.
+The fold runs in the notes pod-tool, on each reader, from the operations the reader holds and the batches it has written but not read back yet. The layers below stay as they are: the pods service hands out operations, and the crate folds them. A note keeps every operation for as long as the pod lives.
 
 **Example:** Alice's phone holds 120 batches of the note "Trip" and has 1 more she typed a second ago that has not come back from the store. The notes pod-tool folds the 121, and Alice sees her own typing at once.
 
@@ -77,14 +81,14 @@ The fold runs in the notes pod-tool, on each reader, from the operations the rea
 
 ### D5: Info's claim is a record of the claim kind
 
-Info places each claim as one record of the platform's claim kind, which is placed once, as a claim is made once. The payload is a JSON object marked `info/1`, holding the claim's id, its subject, its type, its value, and its time and device as the writer gives them, since the pods service hands out a record's writer and payload alone. The writer is the record's member, which the store sets, so a claim cannot say another member made it. A claim record of another format is left alone.
+Info places each claim as one record of the record store's claim kind, which is placed once, as a claim is made once. The payload is a JSON object marked `info/1`, holding the claim's id, its subject, its type, its value, and its time and device as the writer gives them, since the pods service hands out a record's writer and payload alone. The writer is the record's member, which the store sets, so a claim cannot say another member made it. A claim record of another format is left alone.
 
 **Example:** Alice's claim that Ginger takes Clavamox is one claim record under Alice's name, about 300 bytes, well under the 1,048,576 a claim takes on a phone.
 
 **Rejected alternatives:**
 
 - An immutable-document wrapped in an envelope of the application's, as the existing implementation stores it.
-  - **Cons:** an application's workaround moves into the platform, and a claim then reads as some other kind of record.
+  - **Cons:** an application's workaround moves into pod-engine, and a claim then reads as some other kind of record.
 
 ### D6: Info reflects its own claims
 
@@ -95,7 +99,7 @@ Info writes its claims and their subjects into the graph itself (`Info::catch_up
 **Rejected alternatives:**
 
 - The application's catch-up, shared by all its pod-tools, keeps writing Info's zone.
-  - **Cons:** Info's reflection then depends on code outside the platform, and every host has to carry it.
+  - **Cons:** Info's reflection then depends on code outside pod-engine, and every host has to carry it.
 
 ### D7: What stays with the host
 
@@ -106,7 +110,7 @@ The host gives each pod-tool the types of its ontology it writes: a claim's type
 **Rejected alternatives:**
 
 - The crate carries an ontology, or a note's and a message's types.
-  - **Cons:** the platform takes on an application's types, which the graph query engine keeps out too.
+  - **Cons:** pod-engine takes on an app's types, which the graph query engine keeps out too.
 - A note stays out of the graph, read by the host from its records.
   - **Cons:** a host's screens then read notes through the records and everything else through the graph, and a reader of the graph, a model or a search, never sees a note.
 

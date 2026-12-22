@@ -4,13 +4,13 @@
 
 ## Purpose
 
-What Info keeps and how readers reach it ([ADR-0023](../../../../architecture/adr/0023-pod-tools-every-host-shares-are-part-of-the-platform.md)). Info keeps claims: each is about a subject, someone or something the pod is about, and carries one value of an ontology type whose shape the value fits. Nothing is modelled as "Ginger has a medication field"; there is a claim, about Ginger, whose value is a `PetMedicationRecord`. Info places each claim as a record of the platform's claim kind, and reflects every claim the pod holds into its zone of the graph through the graph query engine's interface ([ADR-0019](../../../../architecture/adr/0019-pods-read-through-a-graph-query-engine.md)), where readers find them. Which of the ontology's types a claim can carry, and the type a subject takes when its claim names none, are the host's.
+What Info keeps and how readers reach it ([ADR-0023](../../../../architecture/adr/0023-pod-tools-that-apps-share-ship-in-pod-engine.md)). Info keeps claims: each is about a subject, someone or something the pod is about, and carries one value of an ontology type whose shape the value fits. Nothing is modelled as "Ginger has a medication field"; there is a claim, about Ginger, whose value is a `PetMedicationRecord`. Info places each claim as a record of the record store's claim kind, and reflects every claim the pod holds into its zone of the graph through the graph query engine's interface ([ADR-0019](../../../../architecture/adr/0019-pods-read-through-a-graph-query-engine.md)), where readers find them. Which of the ontology's types a claim can carry, and the type a subject takes when its claim names none, are the host's.
 
 ## ADDED Requirements
 
 ### Requirement: A claim is one record of the claim kind
 
-Info SHALL place each claim as one record of the platform's claim kind, whose payload is a JSON object with exactly these members: `format`, the string `info/1`; `claim_id`; `subject`, an object of exactly `subject_id`, `display_name` and `type_id`; `type_id`, the claim's type; `value`; `at`, milliseconds since 1970 by the writer's clock; and `device`, where the writer names one. Who made a claim SHALL be the member the record is placed under, which the record store sets. A claim record of any other format SHALL be left alone: Info reads nothing into it and reflects nothing of it.
+Info SHALL place each claim as one record of the record store's claim kind, whose payload is a JSON object with exactly these members: `format`, the string `info/1`; `claim_id`; `subject`, an object of exactly `subject_id`, `display_name` and `type_id`; `type_id`, the claim's type; `value`; `at`, milliseconds since 1970 by the writer's clock; and `device`, where the writer names one. Who made a claim SHALL be the member the record is placed under, which the record store sets. A claim record of any other format SHALL be left alone: Info reads nothing into it and reflects nothing of it.
 
 **Example:** Alice's claim that Ginger takes Clavamox, placed under Alice's name:
 
