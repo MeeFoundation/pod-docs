@@ -1,0 +1,35 @@
+# The engine's clients: versions, grants and materialization
+
+> **Created by Claude, awaiting proofread.** Not reviewed by a human - do not submit or circulate as approved.
+
+## Why
+
+The reviews of 2026-12-18 and 2026-12-22 changed what the graph query engine does for its clients ([ADR-0019](../../specs/architecture/adr/0019-pods-read-through-a-graph-query-engine.md), DR-2 and DR-3; [ADR-0020](../../specs/architecture/adr/0020-pod-tools-write-replace-and-remove-their-own-graph-data.md), DR-3). The engine as built doesn't do it: it calls no client, registers no version and holds no grant. A written review of ADR-0020 also found that a partly written key keeps its revision, so catch-up never writes it again.
+
+## What Changes
+
+- A registration carries a version. Registering another version of a kind is refused until the old one has left.
+- A client reaches the graph through a `Client` held to the partitions it was granted: it reads, writes its own zones and announces events only there.
+- A client registers a materialization for event types. An event delivered to the engine calls every materialization registered for its type.
+- A key written only in part keeps no revision.
+- The pod-tools follow: they declare a version and their own types, are materialized by the engine, and count records written by a newer version instead of dropping them silently.
+
+## Capabilities
+
+### Modified Capabilities
+
+- `components/mee-pdn/graph-query-engine/materialization-interface`: versions, materializations, events, the partly written key, grants.
+- `components/mee-pdn/graph-query-engine/queries`: a client's handle is held to its grant.
+
+The pod-tools' own capabilities are changed in the open change `pod-tools`.
+
+## Not in this change
+
+- The data access layer (ADR-0022), which is the maintainer's to build. The change `pod-tools` has a stand-in for it.
+- A store for private records (ADR-0020, DR-1, open).
+- A time-ordered index, agreed on 2026-12-18. LadybugDB's secondary index answers exact matches only, so it can't serve a page read newest first.
+
+## Impact
+
+- **pod-engine**: `crates/graph-query-engine` and `crates/pod-tools`.
+- **pod-agent**: registers versions for its tools and takes over on a change of one.

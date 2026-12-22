@@ -81,6 +81,8 @@ This is how pod-tools work today.
 
 ## More Information
 
+This record says what the layer should be like, not how to build it. Until it is built, `crates/pod-tools` has a stand-in that passes each call to the record store in today's layout, so the pod-tools already reach their data through a layer.
+
 ### Open questions
 
 * **Further types.** Which types the layer offers beyond text and binary is still to be chosen, from what pod-tools need.

@@ -145,7 +145,7 @@ The engine changes the graph only when a materialization or the app tells it to,
 #### Being replaced
 
 * **Writing a key again replaces exactly what the key held.** Its old nodes and relations are removed and the new ones are added. A node that keeps its name keeps its id. Nothing under any other key changes, even if it pointed at a replaced node.
-* **Each key carries a revision chosen by the pod-tool**, a marker that changes when the key's data records change. When catching up after a start, the materialization rewrites the keys whose revision differs from what the data records give. That repairs a key that is missing or out of date. It doesn't repair a key that was written only in part, which keeps the revision it was given (see Open Questions).
+* **Each key carries a revision chosen by the pod-tool**, a marker that changes when the key's data records change. When catching up after a start, the materialization rewrites the keys whose revision differs from what the data records give. That repairs a key that is missing or out of date, and a key written only in part, which the engine keeps with no revision.
 * **A change of ontology comes with a new version of the pod-tool** (DR-3). The engine doesn't check compatibility. Two pod-tools may declare the same type, and either may write it.
 
 #### Leaving
@@ -241,7 +241,7 @@ For example, a garbage collector that removes nodes nothing points at, a check t
 * **Several writers under one key.** In a mergeable-document every member may write, so one key holds several writers' operations. What a materialization does with them is up to each pod-tool, and no rule covers it.
 * **Run markers.** Is marking a run as started and completed up to each pod-tool, or a shared mechanism in the app? Where is the marker kept, and what timeout makes a run suspect?
 * **Registry changes that keep data.** Today, another registry rebuilds the whole graph. Keeping the nodes whose types the new registry still has would make app updates cheaper, at the cost of deciding what happens to the rest.
-* **A key written only in part.** When a key's write fails, the engine tries each of its nodes on its own and writes the key without the ones that fail. That is right for a value the database refuses. A full disk takes the same path, the key keeps the revision it was given, and catch-up then skips it. Whether the engine should refuse the whole write when the failure isn't the data's, keep no revision on a partial key, or report it, is open. This was found by reading the engine's code and hasn't been reproduced.
+* **A write that fails for a reason other than its data.** When a key's write fails, the engine tries each of its nodes on its own and writes the key without the ones that fail, keeping no revision so catch-up writes it again. A full disk takes the same path, so until there is room the key can hold less than before. Whether the engine should refuse the whole write instead is open.
 * **Partial damage.** A graph that opens but fails some reads reports each failing read. Whether the app should treat repeated failures as a sign to rebuild the graph, and after how many, is open.
 * **Removing a pod-tool from one pod.** When it happens, who sees it, where it is recorded and what happens to its records are open. Without an answer, the next catch-up would write its data back.
 

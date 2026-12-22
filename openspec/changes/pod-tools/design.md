@@ -22,15 +22,13 @@ The record store keeps a pod's records, and the pods service hands them out with
 - How chat messages travel faster than the record store's sync, and notifications ([ADR-0024](../../specs/architecture/adr/0024-chat-is-a-pod-tool.md)'s open questions).
 - Anything a person or a model sees.
 
-## Follow-ups from the ADRs
-
-Two decisions came after this change was built, and it doesn't meet them yet. [ADR-0019](../../specs/architecture/adr/0019-pods-read-through-a-graph-query-engine.md), DR-2 has the graph query engine call a registered materialization, where these pod-tools write into the graph themselves. ADR-0020, DR-4 has every data record name the version that wrote it and a newer record shown rather than dropped; here a record the pod-tool can't read is counted as malformed.
-
 ## Decisions
 
-### D1: One crate, reaching the record store through the host
+### D1: One crate, reaching the record store through the host and a data access layer
 
 `crates/pod-tools` holds the four capabilities as modules: `mergeable`, `notes`, `info` and `chat`. It reaches a pod's record store through the `Records` trait: one identity's access to one pod, with place, append, read, operations and list. The host implements it over the runtime's pods service, or over whatever store it has. The crate depends on `pdn-types`, for the record kinds and references, and on the graph query engine. Its tests implement the trait over a real runtime.
+
+Between the pod-tools and `Records` sits a stand-in for the data access layer (`DataAccess`, [ADR-0022](../../specs/architecture/adr/0022-pod-tools-reach-the-record-store-through-a-data-access-layer.md)). A pod-tool hands it documents, values and chat messages, and it passes each to the record store in today's layout. It adds the level of indirection the real layer needs and nothing else.
 
 **Example:** on Alice's phone the host implements `Records` for Alice in pod "Ginger" with five calls of `PodsService`: `put_record`, `append_op`, `read`, `read_ops` and `list_records`. A test does the same in about 50 lines (`tests/common/mod.rs`).
 
@@ -92,9 +90,9 @@ Info places each claim as one record of the record store's claim kind, which is 
 
 ### D6: Info reflects its own claims
 
-Info writes its claims and their subjects into the graph itself (`Info::catch_up`): every claim of Info's the pod holds into its zone, `info`, the newest record of a claim id standing, and every subject into a zone of its own, `info:subjects`, as its newest claim names it. A key's revision is the record it stands on, so a key already written is not written again. `Info::make` places a claim and then catches up, so its writer reads it at once. When Info catches up after a start, and after records arrive, is the host's.
+Info materializes its claims and their subjects itself: every claim of Info's the pod holds into its zone, `info`, the newest record of a claim id standing, and every subject into a zone of its own, `info:subjects`, as its newest claim names it. A key's revision is the record it stands on, so a key already written is not written again. `Info::make` places a claim, announces it and reads it back, so its writer reads it at once. When the host announces that records arrived is the host's.
 
-**Example:** Bob's phone receives Alice's claim. The next time Bob's host calls `catch_up`, Info reads the pod's claim records, finds one whose record its zone does not hold yet, and writes it with its subject; the claims already written are left as they are.
+**Example:** Bob's phone receives Alice's claim. When Bob's host delivers `records-changed` for the pod, the engine calls Info's materialization, which reads the pod's claim records, finds one whose record its zone does not hold yet, and writes it with its subject; the claims already written are left as they are.
 
 **Rejected alternatives:**
 
@@ -103,9 +101,9 @@ Info writes its claims and their subjects into the graph itself (`Info::catch_up
 
 ### D7: What stays with the host
 
-The host gives each pod-tool the types of its ontology it writes: a claim's types and the default subject type for Info (`Types`), a note's type for notes and a message's type for chat. It decides when a batch goes out beyond its being due and when each pod-tool catches up, retries a failed write, and builds its screens and its tools for a model over the typed interface, reading what it shows from the graph.
+Notes and chat decide the types they write (`app:Note:v1`, `app:Message:v1`), which the host's ontology defines; which types a claim carries stays the member's data, so the host names them for Info (`Types`). The host grants each pod-tool the pods it may reach, implements `Pods` so a materialization can read a pod's records, and delivers `records-changed` when records arrive. It decides when a batch goes out beyond its being due, retries a failed write, and builds its screens and its tools for a model over the typed interface, reading what it shows from the graph.
 
-**Example:** pdn-agent passes the `mee:` entity types with fields and `mee:Subject:v1` to Info, `app:Note:v1` to notes and `app:Message:v1` to chat, catches every pod up once a second, and its screens read a chat window, the notes and the claims from the graph alone.
+**Example:** pdn-agent passes the `mee:` entity types with fields and `mee:Subject:v1` to Info, grants the three pod-tools every pod it holds, delivers `records-changed` for each pod once a second, and its screens read a chat window, the notes and the claims from the graph alone.
 
 **Rejected alternatives:**
 
@@ -130,18 +128,27 @@ A pod's chat is every message of every chat document the pod holds ([ADR-0024](.
 - Merge concurrent chat documents into one by moving messages.
   - **Cons:** a write that rewrites what another member wrote, for nothing a reader needs: reading both documents as one already loses nothing.
 
+### D9: The engine materializes each pod-tool, and a newer version's records are counted
+
+Each pod-tool registers its version and its materialization with the graph query engine (the change `gqe-clients-and-materialization`). The engine calls it on the pod-tool's own event after a write and on `records-changed` when records arrive. A record or operation of a newer version of a format is counted per pod, so the host can say so, rather than counted as malformed. The graph holds at most 64 KiB of a message and 256 KiB of a note, and a claim's value at most 64 KiB.
+
+**Rejected alternatives:**
+
+- Each pod-tool catches up when the host calls it.
+  - **Cons:** what writes the graph is then spread over every host, against ADR-0019, DR-2.
+
 ## Operating conditions
 
 - **Several devices of one member**: each writes under the member's name with its own author; a note's batches carry random ids, so two devices' batches never collide, and the fold takes them as any two writers'.
 - **An unstable connection**: a batch whose parent has not arrived stays unseen until it does; a claim, a note's batch or a message another member wrote is reflected when it arrives and its pod-tool catches up. Two members who start the chat while apart each place a chat document, and both read as one chat once they meet.
 - **Clocks that disagree**: a note's order uses no clock. Of two records of one claim id, the one with the later writer's clock stands, so a writer whose clock is ahead wins. A chat's messages are ordered by their writers' clocks, so a message from a device whose clock is behind shows earlier than it was sent.
-- **A restart**: nothing is kept in memory but the batch being typed, which the host writes before it quits; the graph is caught up from the records again.
+- **A restart**: nothing is kept in memory but the batch being typed, which the host writes before it quits, and the counts of newer records, found again by the next materialization; grants and materializations are registered again at start.
 - **A membership that moves**: the record store keeps a departed member's operations and claims, and the pod-tools read them as any other.
 
 ## Risks / Trade-offs
 
 - Every catch-up of notes and of chat reads every operation of every mergeable-document in the pod, and every catch-up of Info reads every claim record. Fine for hundreds of each; thousands will show, and a chat grows to thousands first.
-- A message shows on another device only after the record store's sync and that device's next catch-up: about a second after the records arrive when the host catches up every second.
+- A message shows on another device only after the record store's sync and that device's next materialization: about a second after the records arrive when the host delivers events every second.
 - Info catches up one pod at a time, so many small pods new to a graph load key by key even where together they are over the graph query engine's bulk threshold. Five new pods of 4 claims each write 20 nodes one key at a time, where pdn-agent's own catch-up, before it moved onto the crate, loaded them in one bulk load.
 - Two members who make a claim under the same id at once each place a record; one stands, by the writers' clocks, and the other is kept and not read.
 - A host in another language reads notes only through its own implementation, held to this one by the shared vectors alone.

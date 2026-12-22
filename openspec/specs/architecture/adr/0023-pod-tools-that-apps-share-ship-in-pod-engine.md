@@ -74,4 +74,4 @@ The decision holds when every implementation of a shared format reads that forma
 
 The open change `pods-mergeable-document-merge` asks which merge a mergeable-document takes and where it runs. For notes, the change `pod-tools` takes a merge of pod-engine's own, run in the notes pod-tool on every reader, with each operation naming what it depends on.
 
-The data access layer doesn't exist yet. Until it does, a pod-tool reaches the record store through an interface the app implements (change `pod-tools`).
+The data access layer isn't built yet. A stand-in in `crates/pod-tools` passes each call to the record store through an interface the app implements (change `pod-tools`).

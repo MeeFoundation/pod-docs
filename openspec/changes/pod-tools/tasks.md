@@ -41,3 +41,11 @@ Every scenario in this change's deltas is a test of `crates/pod-tools`, on a pod
 
 - [x] 4.1 `openspec validate --all --strict` and `python3 -I scripts/check-docs.py` pass
 - [ ] 4.2 mee-pdn's CI passes on the pull request
+
+## 5. The reviews of 2026-12-18 and 2026-12-22
+
+- [x] 5.1 Pod-tools register a version and are materialized by the engine (D9)
+- [x] 5.2 A newer version's records are counted; the graph holds a bounded text
+- [x] 5.3 A stand-in data access layer between the pod-tools and `Records` (D1)
+- [x] 5.4 pdn-agent adapted: its tests and a short load test pass
+
