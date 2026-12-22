@@ -176,7 +176,7 @@ The image SHALL be built from the workspace alone — its manifests, its lock fi
 | `target/`, `.git`, `.env`, `CLAUDE*.md` | left out, at any depth |
 | `.cargo/config.toml` | left out: whatever the file does not name is excluded |
 | `rust-toolchain.toml` | left out: the compiler comes from the base image `rust:<minor>-trixie`, at the minor version the file pins |
-| `mia-docs/`, `ops/`, `scripts/` | left out |
+| `pod-docs/`, `ops/`, `scripts/` | left out |
 
 #### Scenario: A store edit reaches the image
 - **WHEN** a source file under `crates/pdn-store` is edited and the image is rebuilt
