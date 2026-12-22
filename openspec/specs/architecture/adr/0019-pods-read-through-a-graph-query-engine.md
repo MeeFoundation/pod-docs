@@ -1,14 +1,14 @@
 ---
 status: proposed
-date: 2026-12-21
+date: 2026-12-22
 ---
 # The graph query engine: how pods read pod data, how updates reach the graph, and who reads which partitions
 
-> proofread by Max
+> proofread by Max as of 2026-12-21. **Changes made by Claude on 2026-12-22 await proofread.**
 
 This ADR holds the decision records about the graph query engine. DR-1 is the decision this ADR recorded when it was accepted. DR-2 and DR-3 come from its review on 2026-12-18:
 
-* DR-2 settles a sentence of DR-1 that was read two ways: how updates reach the graph.
+* DR-2 settles a sentence of DR-1 that was read two ways: how updates reach the graph. On 2026-12-22 the team added that the engine starts materialization.
 * DR-3 replaces how a reader's partitions were fixed: the engine now holds each client's grant and enforces it.
 
 How pod-tools write, replace and remove their graph data is [ADR-0020](0020-pod-tools-write-replace-and-remove-their-own-graph-data.md).
@@ -47,11 +47,11 @@ Chosen option: "A graph query engine between the readers and the graph", because
 
 The graph query engine is the only way to the graph database:
 
-* **It provides an interface for pod-tools to reflect their internal state as graph representations that conform to their ontology.** Which state is reflected, and as what, is the pod-tool's to decide; the engine holds only what is materialized through the interface and never reaches into a pod-tool's state on its own. How an update gets there is DR-2.
+* **It provides an interface for pod-tools to reflect their internal state as graph representations that conform to their ontology.** A pod-tool registers its materialization with the engine. Which state is reflected, and as what, is the pod-tool's to decide; the engine holds only what a materialization writes and never reaches into a pod-tool's state on its own. How an update gets there is DR-2.
 * **It depends on no pod-tool.** Pod-tools are consumers of that interface, not parts of the engine. The record store and the engine work with no pod-tool present, and a pod-tool is added or removed with no change to the engine.
 * **It keeps data apart in partitions,** and keeps every reader to the partitions it was granted. In the app a partition holds one pod's data; the engine gives a partition no other meaning. How the engine enforces the grant is DR-3.
 * **It answers queries.** It finds, counts and pages through the data by type, field, subject, pod-tool and partition, and reads the types the data is typed by.
-* **It searches by meaning.** It keeps indexes of texts with their vectors, and finds the texts nearest to a vector. It makes no vectors itself. Vectors are shared by every pod-tool of a pod and kept apart between pods. They are private records: kept in a store of their own and synced only between the member's own devices, so a new device doesn't compute them again ([ADR-0020](0020-pod-tools-write-replace-and-remove-their-own-graph-data.md)). No pod-tool computes them today. Whether a utility pod-tool that the member never sees will do it is left for later.
+* **It searches by meaning.** It keeps indexes of texts with their vectors, and finds the texts nearest to a vector. It makes no vectors itself. Vectors are shared by every pod-tool of a pod and kept apart between pods. They are meant to be [private records](../language/private-record.md), synced only between the member's own devices, so that a new device doesn't compute them again ([ADR-0020](0020-pod-tools-write-replace-and-remove-their-own-graph-data.md)). No store for private records exists yet, so today each device makes its own. No pod-tool computes them. Whether a utility pod-tool that the member never sees will do it is left for later.
 * **It writes no records.** Every update reaches the graph through the record store first (DR-2).
 * **It owns the graph database.** No code outside the engine opens the database or uses its query language; every use of the database is one of the engine's interfaces.
 
@@ -137,10 +137,11 @@ How does an update reach the graph?
 
 Chosen option: "Every update is registered in the record store first, and the graph follows from the record store", because it gives the graph one way in, the same for an update from the member and an update from sync.
 
-* **Graph data comes only from records that sync.** Nodes and relations come from data records, which sync through the record store. Vectors come from private records, which sync between the member's own devices ([ADR-0020](0020-pod-tools-write-replace-and-remove-their-own-graph-data.md)). A pod-tool can keep other data elsewhere, but it may not put that data into the graph. This is a rule for how the engine is used, not something the engine makes impossible.
+* **Graph data comes only from records that sync.** Nodes and relations come from data records, which sync through the record store. Vectors are made from data records and are meant to sync as private records between the member's own devices ([ADR-0020](0020-pod-tools-write-replace-and-remove-their-own-graph-data.md)). A pod-tool can keep other data elsewhere, but it may not put that data into the graph. This is a rule for how the engine is used, not something the engine makes impossible.
 * **The record store first.** An update from the member and an update from sync are both registered in the record store before anything reaches the graph. Materialization cannot tell where an update came from.
-* **Materialization reads the record store only.** It turns what the record store holds into nodes and relations, and writes them through the engine's interface.
-* **The engine does not know the record store.** An adapter between the two carries the record store's updates to materialization; the engine sees only the updates it is handed.
+* **The engine starts materialization.** A pod-tool registers its materialization with the engine. Updates reach the engine as typed events, one at a time or in batches, and the engine calls the materialization registered for the event's type. The materialization writes the graph through the engine's interface. It is the pod-tool's code, so what goes into the graph stays the pod-tool's decision.
+* **Whoever holds the data produces the events.** For the record store, an adapter turns its updates into events. An event is sent once the pod-tool can read what it announces, payload included. A pod-tool that keeps its synced data in another store brings its own producer.
+* **The engine does not know the record store.** It sees events and their types, never where they came from.
 * **Updates may come in batches.** One update may cover several keys. Each key is written whole, but the batch isn't written as one unit ([ADR-0020](0020-pod-tools-write-replace-and-remove-their-own-graph-data.md), DR-2).
 
 **Example:** Alice adds an entry to her list in pod "Ginger" while Bob's entry arrives by sync. Both are registered in the record store on Alice's phone. Materialization reads both entries from the record store and writes them through the engine. Alice's graph holds the same two nodes it would hold if both had come by sync.
@@ -151,10 +152,11 @@ Chosen option: "Every update is registered in the record store first, and the gr
 * Good, because a pod-tool can't put data into the graph that no other device can derive.
 * Bad, because the member's own change reaches the graph only after the record store has registered it. A screen that must show it at once shows it before the graph does (DR-1, More Information).
 * Bad, because the adapter between the record store and the engine is one more part to build and keep.
+* Bad, because the engine runs pod-tool code, so a materialization that fails or runs long affects the engine's other work.
 
 ### Validation
 
-The decision holds when every node in the graph can be traced to data records in the record store, every vector to private records, an update from the member and the same update from sync give the same graph, and the engine builds and runs with no record store present.
+The decision holds when every node in the graph can be traced to data records in the record store, every vector to data records, an update from the member and the same update from sync give the same graph, the engine calls a registered materialization for each event, and the engine builds and runs with no record store present.
 
 ### Pros and Cons of the Options
 
@@ -172,9 +174,15 @@ The decision holds when every node in the graph can be traced to data records in
 
 ### More Information
 
-#### Unresolved, open and non-blocking: who starts materialization?
+#### Who starts materialization
 
-Either the pod-tool reacts to the record store's update and materializes, or the engine reacts and calls the pod-tool's materialization. Both start from an update registered in the record store, from the member or from sync alike, and both end in the same graph, so the difference is small and does not block this decision.
+Two ways were open: the pod-tool reacts to the record store's update and calls the engine, or the engine receives the update and calls the pod-tool's materialization. Both start from the same events and end in the same graph. The team chose the second on 2026-12-22, so that one component is visibly responsible for materialization and a pod-tool carries less of the wiring. The [materialization interface spec](../../components/mee-pdn/graph-query-engine/materialization-interface/spec.md) says today that the engine calls no client; it changes when this is built.
+
+#### Open: how events are delivered
+
+* The types of events, how a pod-tool registers them and how a batch is shaped are not decided.
+* The record store offers no subscription in product builds today, so an app polls it. Whether it should offer one is open.
+* Events can be lost, for example from a full buffer. Catching up by revision (ADR-0020, DR-2) is what keeps the graph correct.
 
 ## DR-3: The engine keeps each client to the partitions it was granted
 
