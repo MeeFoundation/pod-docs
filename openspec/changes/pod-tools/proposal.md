@@ -44,5 +44,5 @@ None.
 ## Impact
 
 - **mee-pdn**: `crates/pod-tools`, its line in the workspace's members and in `CLAUDE.md`. No other crate changes.
-- **mia-docs**: ADR-0023, ADR-0024, this change and its four capabilities.
+- **pod-docs**: ADR-0023, ADR-0024, this change and its four capabilities.
 - **The open change `pods-mergeable-document-merge`**: for notes, this change takes a merge of the platform's own, run on every reader, with each operation naming what it depends on. That change's questions stay open for other content.
