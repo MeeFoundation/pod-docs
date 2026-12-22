@@ -54,4 +54,4 @@ The sequence "create the identity's stores, publish their tickets in the PMS, re
 
 ## Migration Plan
 
-Specs first (they define the target), then code: delete `gate.rs` and the registry's binding side, change `spawn()`, update stores and linking call sites, rewrite tests, then edit `invariants.md` and the subset-rbsr note in `mia-docs`. Single change, no deployment concerns; rollback is `git revert`.
+Specs first (they define the target), then code: delete `gate.rs` and the registry's binding side, change `spawn()`, update stores and linking call sites, rewrite tests, then edit `invariants.md` and the subset-rbsr note in `pod-docs`. Single change, no deployment concerns; rollback is `git revert`.

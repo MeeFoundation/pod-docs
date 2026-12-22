@@ -75,5 +75,5 @@ None.
 - **`crates/kerita-cesr`** (new): the CESR primitives, split out of `crates/kerita` along the line between the CESR and KERI specifications (design D13): the fork of `cesr-rs` with its `UPSTREAM.md`, and the corpus of primitives and count codes.
 - **The workspace:** a new member and its entry in the crate list of `CLAUDE.md`. The `## Scripts` section gains one exception: the oracle's generators import keripy, so they run only inside the oracle's image. Recipes for regenerating the corpus, for the reverse direction and for fuzzing; a nightly job for the oracle and the fuzzer.
 - **Dependencies:** `p256` 0.14 is new to the workspace; `blake3`, `ed25519-dalek` 3 and `signature` 3 are there already. Every one is under a license `deny.toml` allows.
-- **mia-docs:** glossary entries for the KERI terms the new specs use. ADR-0017 is not edited.
+- **pod-docs:** glossary entries for the KERI terms the new specs use. ADR-0017 is not edited.
 - **Nothing consumes the crate**, so no node behaves differently when this lands.
