@@ -66,6 +66,25 @@ All protocols — the built-in stack and every supplied handler — SHALL share 
 - **WHEN** node B dials node A's supplied protocol through B's dial handle
 - **THEN** the connection A's handler observes carries B's node id as the remote identity
 
+### Requirement: Every TLS connection agrees on a post-quantum key exchange
+The node's endpoint SHALL offer and accept X25519MLKEM768 as its only TLS key exchange group, under every `Connectivity`. The group combines the elliptic-curve exchange X25519 with ML-KEM-768 and holds while either of the two does, so traffic recorded today stays closed to a later quantum computer. A connection with a peer that shares no such group SHALL fail in its handshake, whichever side dials. The rule covers every TLS connection of the endpoint: to other nodes, to relays and to the address lookup servers, so a relay or a lookup server without the group is unreachable to the node. A build whose TLS provider lacks the group SHALL fail to bind the endpoint. The rule covers what a connection hides; a node's proof of who it is stays an Ed25519 signature, the only kind iroh 1.7 has.
+
+**Example:** who Alice's phone a1 connects to.
+
+| the other side offers | the connection |
+|---|---|
+| X25519MLKEM768, as every node does | established |
+| X25519MLKEM768 and X25519, as iroh 1.7 does by default and n0's relays do | established, on X25519MLKEM768 |
+| X25519, P-256 and P-384 alone | fails: "the cryptographic handshake failed" |
+
+#### Scenario: A peer with the post-quantum group connects
+- **WHEN** an endpoint offering X25519MLKEM768 dials a node, and the node dials that endpoint
+- **THEN** both connections are established
+
+#### Scenario: A peer with elliptic curves alone is refused
+- **WHEN** an endpoint offering only elliptic-curve groups dials a node, and the node dials that endpoint
+- **THEN** both dials fail in the handshake
+
 ### Requirement: One connection carries a gossip stream for each of up to 4,096 stores two nodes share
 
 The endpoint SHALL let a peer hold up to 4,096 unidirectional streams open on one connection. Gossip holds one such stream for every [swarm](../../../../architecture/language/swarm.md) topic two nodes share, for as long as they share it, and a sender past the count sends that peer nothing on any topic, and once its queue for that peer fills, nothing to any peer; a [pod](../../../../architecture/language/pod.md)'s two stores are two topics, so the count SHALL NOT stop live delivery between two nodes until the stores they share exceed 4,096, about 2,000 pods. One connection SHALL buffer no more than 248,750,000 bytes across all its streams, the product of the 199 streams and the 1,250,000-byte stream window the transport's defaults allowed, so that the larger count gives a caller more streams and no more memory.
