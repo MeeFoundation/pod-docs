@@ -1,0 +1,75 @@
+# Mergeable-documents
+
+> Created by Claude; not proofread yet.
+
+## Purpose
+
+How a pod-tool reads the mergeable-documents of its own format among every mergeable-document a pod holds ([ADR-0023](../../../../architecture/adr/0023-pod-tools-that-apps-share-ship-in-pod-engine.md)). The record store labels a record by its kind alone, and any member may append an operation to any mergeable-document ([pdn-node pods](../../pdn-node/pods/spec.md)). So a pod-tool recognises its documents by what their operations say, and counts what it cannot read rather than guessing at it. A pod-tool reaches the record store through an interface its host provides: one identity's access to one pod, writing every record under that identity's own name.
+
+## ADDED Requirements
+
+### Requirement: A document is of a format by its placer's header
+
+A mergeable-document SHALL be of a format when an operation written by the member the record is placed under decodes as that format's header. The first such operation SHALL be the document's header. Every other operation that decodes as one of the format's operations SHALL be the document's, with its writer, in the order the record store lists them. An operation off the format, a header written by any other member, and a header after the first SHALL be counted as malformed and SHALL count for nothing else.
+
+**Example:** in pod "Ginger", Alice places the mergeable-document "milk, eggs", whose first operation is no note header, and the note "Groceries", whose first operation is a note header; she appends "not a note operation" to the note. Bob then appends a note header to each document.
+
+| document | read as a note |
+|---|---|
+| "milk, eggs" | none: its placer wrote no note header, and Bob's header is not the placer's |
+| "Groceries" | the note "Groceries", with 2 operations counted as malformed: Alice's operation off the format and Bob's header |
+
+#### Scenario: A member's header does not make another member's document a note
+
+- **WHEN** Alice places a mergeable-document of another format and a note, appends an operation off the note format to the note, and Bob appends a note header to each
+- **THEN** Alice's notes are "Groceries" alone, with 2 operations counted as malformed
+
+### Requirement: A pod-tool reaches a pod's record store through its host
+
+A pod-tool SHALL read and write a pod's records only through a data access layer of the crate, which passes each call to the interface its host provides for one identity in one pod: place a record of a kind, append an operation to a mergeable-document, read a record's payload, read a mergeable-document's operations each with its writer, and list the pod's records. Every record and operation SHALL be written under that identity's own name. A pod-tool SHALL depend on no host.
+
+**Example:** on Alice's phone, the host gives the notes pod-tool Alice's access to pod "Ginger", over the runtime's pods service. Every operation the notes pod-tool writes is under Alice's name, and every operation it reads comes with its writer, Alice or Bob.
+
+#### Scenario: Two members edit one document through their hosts
+
+- **WHEN** Alice places a note in a pod through her access, and Bob, a member of the pod on the same node, appends an operation to it through his
+- **THEN** both read the note with both operations, each under the name of the member that wrote it
+
+### Requirement: The engine materializes a pod-tool on the events of a pod
+
+A pod-tool SHALL register its version and its materialization with the graph query engine, and SHALL write the graph only through the client it is granted. A write of its own SHALL place or append the record, announce the pod-tool's event, and read back from the graph. Records that arrived SHALL reach the graph when the host delivers `records-changed` for their pod, with no other call.
+
+**Example:** Bob's message arrives on Alice's phone. Her host delivers `records-changed` for the pod, the engine calls chat's materialization, and her chat window shows the message.
+
+#### Scenario: An event materializes what arrived
+
+- **WHEN** a message is appended to a pod's chat document, and the host delivers `records-changed` for the pod
+- **THEN** the chat window holds it, with no catch-up called
+
+### Requirement: A newer version's records are counted, not dropped
+
+A record or operation of a newer version of a format SHALL be counted for its pod, apart from the malformed, so the host can tell the member there is content it does not show. The records beside it SHALL be read.
+
+**Example:** Bob's app is newer and writes a message in chat format 2. Alice's chat shows the other messages and counts 1 newer one.
+
+#### Scenario: A newer operation is counted and the rest are read
+
+- **WHEN** a chat document holds a message of version 1 and one of version 2, and it is materialized
+- **THEN** the window holds the first, and 1 newer operation is counted for the pod
+
+### Requirement: The graph holds a bounded text
+
+A chat message longer than 65,536 bytes SHALL be refused before anything is written. A message's text in the graph SHALL be at most 65,536 bytes and a note's at most 262,144, whatever its records hold, and a claim's value SHALL be at most 65,536 bytes of JSON.
+
+**Example:** Bob pastes a 100 KB message into chat. It is refused, and the pod holds no record of it.
+
+#### Scenario: A message over the bound is not sent
+
+- **WHEN** a message of 65,537 bytes is sent
+- **THEN** it is refused, and the pod holds no record of it
+
+#### Scenario: A claim over the bound is left out
+
+- **WHEN** a pod holds a claim record whose value is over 65,536 bytes, beside one within it, and Info catches up
+- **THEN** the graph holds the claim within the bound alone, and the other is reported as left out
+
