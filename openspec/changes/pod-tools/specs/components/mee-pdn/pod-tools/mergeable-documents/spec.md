@@ -4,7 +4,7 @@
 
 ## Purpose
 
-How a pod-tool reads the mergeable-documents of its own format among every mergeable-document a pod holds ([ADR-0023](../../../../architecture/adr/0023-pod-tools-that-apps-share-ship-in-pod-engine.md)). The record store labels a record by its kind alone, and any member may append an operation to any mergeable-document ([pdn-node pods](../../pdn-node/pods/spec.md)). So a pod-tool recognises its documents by what their operations say, and counts what it cannot read rather than guessing at it. A pod-tool reaches the record store through an interface its host provides: one identity's access to one pod, writing every record under that identity's own name.
+How a pod-tool reads the mergeable-documents of its own format among every mergeable-document a pod holds ([ADR-0023](../../../../architecture/adr/0023-pod-tools-that-apps-share-ship-in-pod-engine.md)). The record store labels a record by its kind alone, and any member may append an operation to any mergeable-document ([pdn-node pods](../../pdn-node/pods/spec.md)). So a pod-tool recognises its documents by what their operations say, and counts what it cannot read rather than guessing at it. A pod-tool reaches the record store through an interface its host provides: one identity's access to one pod, writing every record under that identity's own name. No pod-tool here adds an access rule of its own: the pods service refuses an identity that is no member of the pod, as the pods scenarios "A co-located non-member identity does not reach the pod", "A non-member edits nothing" and "A non-member opens no reader" prove.
 
 ## ADDED Requirements
 
@@ -26,7 +26,7 @@ A mergeable-document SHALL be of a format when an operation written by the membe
 
 ### Requirement: A pod-tool reaches a pod's record store through its host
 
-A pod-tool SHALL read and write a pod's records only through a data access layer of the crate, which passes each call to the interface its host provides for one identity in one pod: place a record of a kind, append an operation to a mergeable-document, read a record's payload, read a mergeable-document's operations each with its writer, and list the pod's records. Every record and operation SHALL be written under that identity's own name. A pod-tool SHALL depend on no host. It SHALL add no access rule of its own: who may read or write a pod's records is the record store's to decide ([pdn-node pods](../../pdn-node/pods/spec.md)), where each permission is stated with the denial beside it.
+A pod-tool SHALL read and write a pod's records only through a data access layer of the crate, which passes each call to the interface its host provides for one identity in one pod: name that identity, place a record of a kind, append an operation to a mergeable-document, read a record's payload, read a mergeable-document's operations each with its writer, and list the pod's records. Every record and operation SHALL be written under that identity's own name. A pod-tool SHALL depend on no host. It SHALL add no access rule of its own: who may read or write a pod's records is the record store's to decide ([pdn-node pods](../../pdn-node/pods/spec.md)), where each permission is stated with the denial beside it.
 
 **Example:** on Alice's phone, the host gives the notes pod-tool Alice's access to pod "Ginger", over the runtime's pods service. Every operation the notes pod-tool writes is under Alice's name, and every operation it reads comes with its writer, Alice or Bob.
 
@@ -55,7 +55,7 @@ A pod-tool's catch-up is what its materialization runs: it brings the pod-tool's
 
 ### Requirement: A newer version's records are counted, not dropped
 
-A record or operation of a newer version of a format SHALL be counted for its pod, apart from the malformed, so the host can tell the member there is content it does not show. The records beside it SHALL be read.
+A record or operation of a newer version of a format SHALL be counted for its pod, apart from the malformed, so the host can tell the member there is content it does not show. The records beside it SHALL be read. A new kind of operation SHALL be written under a new format version, so an older reader counts it rather than taking it for malformed.
 
 **Example:** Bob's app is newer and writes a message in chat format 2. Alice's chat shows the other messages and counts 1 newer one.
 

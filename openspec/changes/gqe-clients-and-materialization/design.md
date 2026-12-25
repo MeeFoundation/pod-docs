@@ -1,6 +1,6 @@
 # Design
 
-> **Created by Claude, awaiting proofread.** Not reviewed by a human - do not submit or circulate as approved.
+> Proofread by Max
 
 ## D1: The app keeps the `Graph`; a client gets a `Client`
 

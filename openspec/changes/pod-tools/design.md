@@ -19,18 +19,18 @@ The record store keeps a pod's records, and the pods service hands them out with
 
 - A change to the record store or the pods service. What the graph query engine needs for the pod-tools is the change `gqe-clients-and-materialization`.
 - A merge for content other than notes and chat, a bound on a note's or a chat's history, and deletion.
-- How chat messages travel faster than the record store's sync, and notifications ([ADR-0024](../../specs/architecture/adr/0024-chat-is-a-pod-tool.md)'s open questions).
+- How chat messages travel faster than the record store's sync, and notifications (open questions of the chat ADR, kept with the assistant work in [pod-docs#112](https://github.com/MeeFoundation/pod-docs/pull/112)).
 - Anything a person or a model sees.
 
 ## Decisions
 
 ### D1: One crate, reaching the record store through the host and a data access layer
 
-`crates/pod-tools` holds the four capabilities as modules: `mergeable`, `notes`, `info` and `chat`. It reaches a pod's record store through the `Records` trait: one identity's access to one pod, with place, append, read, operations and list. The host implements it over the runtime's pods service, or over whatever store it has. The crate depends on `pdn-types`, for the record kinds and references, and on the graph query engine. Its tests implement the trait over a real runtime.
+`crates/pod-tools` holds the four capabilities as modules: `mergeable`, `notes`, `info` and `chat`. It reaches a pod's record store through the `Records` trait: one identity's access to one pod, which names that identity and offers place, append, read, operations and list. The host implements it over the runtime's pods service, or over whatever store it has. The crate depends on `pdn-types`, for the record kinds and references, and on the graph query engine. Its tests implement the trait over a real runtime.
 
 Between the pod-tools and `Records` sits a stand-in for the data access layer (`DataAccess`, [ADR-0022](../../specs/architecture/adr/0022-pod-tools-reach-the-record-store-through-a-data-access-layer.md)). A pod-tool hands it documents, values and chat messages, and it passes each to the record store in today's layout. It adds the level of indirection the real layer needs and nothing else.
 
-**Example:** on Alice's phone the host implements `Records` for Alice in pod "Ginger" with five calls of `PodsService`: `put_record`, `append_op`, `read`, `read_ops` and `list_records`. A test does the same in about 50 lines (`tests/common/mod.rs`).
+**Example:** on Alice's phone the host implements `Records` for Alice in pod "Ginger" by naming Alice and calling five methods of `PodsService`: `put_record`, `append_op`, `read`, `read_ops` and `list_records`. A test does the same in about 50 lines (`tests/common/mod.rs`).
 
 **Rejected alternatives:**
 
@@ -54,7 +54,7 @@ A pod-tool finds its documents among every mergeable-document of the pod by thei
 
 ### D3: A note is a causal tree of characters, ordered by Lamport clocks
 
-A note's text is the fold of its batches, as the notes capability states: each character a node hung after the character it was typed after, children newest first by Lamport, batch id and step, deleted characters hidden and kept, each attribute of each character a register the newest step wins. Each operation carries what it depends on: an insert names its parent, a span names its characters, and a step whose parent is not held stays unseen until it is. No wall clock orders anything. The fold merges spans before it takes them apart into characters, so its cost grows with the note's operations and characters. The format is the existing implementation's, version 2, byte for byte, and `tests/vectors/notes.txt` holds the shared vectors every implementation reads alike.
+A note's text is the fold of its batches, as the notes capability states: each character a node hung after the character it was typed after, children newest first by Lamport, batch id and step, deleted characters hidden and kept, each attribute of each character a register the newest step wins. Each operation carries what it depends on: an insert names its parent, a span names its characters, and a step whose parent is not held stays unseen until it is. No wall clock orders anything. A batch's id starts with 8 bytes of the hash of its writer's `PdnId`, and a batch under another's is not read, so no member can take another's batch out by reusing its id. The fold merges spans before it takes them apart into characters, so its cost grows with the note's operations and characters. The format is the existing implementation's, version 2, byte for byte, and `tests/vectors/notes.txt` holds the shared vectors every implementation reads alike.
 
 **Example:** Alice and Bob each type at the end of "Hello" while offline, Alice " world" and Bob " there". Each person's run stays whole, since each of their characters hangs after their own previous one, and the two runs sort as blocks: every reader shows "Hello there world" or "Hello world there", the same on every device, by which run has the greater Lamport and batch id.
 
@@ -90,7 +90,7 @@ Info places each claim as one record of the record store's claim kind, which is 
 
 ### D6: Info reflects its own claims
 
-Info materializes its claims and their subjects itself: every claim of Info's the pod holds into its zone, `info`, the newest record of a claim id standing, and every subject into a zone of its own, `info:subjects`, as its newest claim names it. A key's revision is the record it stands on, so a key already written is not written again, and a key no record stands for is removed. `Info::make` places a claim, announces it and reads it back, so its writer reads it at once. When the host announces that records arrived is the host's.
+Info materializes its claims and their subjects itself: every claim of Info's the pod holds into its zone, `info`, each under its issuer and id, of one member's records under one id the first standing, and every subject into a zone of its own, `info:subjects`, as its newest claim names it. A key's revision is the record it stands on, so a key already written is not written again, and a key no record stands for is removed. The version Info registers names the host's types. `Info::make` places a claim, announces it and reads it back, so its writer reads it at once. When the host announces that records arrived is the host's.
 
 **Example:** Bob's phone receives Alice's claim. When Bob's host delivers `records-changed` for the pod, the engine calls Info's materialization, which reads the pod's claim records, finds one whose record its zone does not hold yet, and writes it with its subject; the claims already written are left as they are.
 
@@ -114,7 +114,7 @@ Notes and chat decide the types they write (`app:Note:v1`, `app:Message:v1`), wh
 
 ### D8: Chat is messages appended to chat documents
 
-A pod's chat is every message of every chat document the pod holds. What chat should become is in the starter record [ADR-0024](../../specs/architecture/adr/0024-chat-is-a-pod-tool.md). A chat document is a mergeable-document whose placer wrote the chat header, version 1, so D2 finds chat documents as it finds notes. A message is one operation: a random id, the writer's clock, an optional message it answers, and its text. A member sends by appending to the chat document with the oldest header, and places one only where the pod holds none. Chat's catch-up writes each message as a key of its own in chat's zone, under its document's key and its id, once, when it first finds the message, so a send writes only its own message. A screen reads a window of the graph's messages, newest first by the writers' clocks and returned oldest first (`Chat::window`), over the graph query engine's pages.
+A pod's chat is every message of every chat document the pod holds. This is a throwaway prototype, not the full chat. A chat's data is the pod's rather than any one member's; until the data access layer has a type for it, a chat document sits under the name of the member who placed it, and who may change or delete what in it is not defined. A chat document is a mergeable-document whose placer wrote the chat header, version 1, so D2 finds chat documents as it finds notes. A message is one operation: a random id, the writer's clock, an optional message it answers, and its text. A member sends by appending to the chat document with the oldest header, and places one only where the pod holds none. Chat's catch-up writes each message as a key of its own in chat's zone, under its document's key, its writer and its id, once, when it first finds the message, so a send writes only its own message. A screen reads a window of the graph's messages, newest first by the writers' clocks and returned oldest first (`Chat::window`), over the graph query engine's pages.
 
 **Example:** Bob, offline, places a chat document and writes "from Bob" at 10:00:01; Alice, offline, places another and writes "from Alice" at 10:00:02. Once both documents reach both devices, each catch-up writes two keys, and a window of 10 on either device reads "from Bob", then "from Alice".
 
@@ -141,23 +141,38 @@ Each pod-tool registers its version and its materialization with the graph query
 - Each pod-tool catches up when the host calls it.
   - **Cons:** what writes the graph is then spread over every host, against ADR-0019, DR-2.
 
+### D10: A save names the text it started from
+
+A host hands notes a whole new text together with the text the editor started from. Where the note no longer reads that, nothing is written and the host gets the note as it reads now, so the member chooses what to do. The crate supports writing over it, by saving again from the current text, and keeping both, by placing a second note; a merge of the member's text into the current one is not offered. A note longer than the graph holds is never saved whole.
+
+**Example:** Alice has "Trip" open while Bob adds a word. When she presses Save, her app says that the note changed while she was editing and offers to write over it or to discard her text.
+
+**Rejected alternatives:**
+
+- The difference is taken against the note as it reads at the save.
+  - **Cons:** everything that arrived while the member typed reads as deleted by them, with no warning.
+- The difference is taken against the text the editor started from and merged by the fold.
+  - **Pros:** nobody is asked anything.
+  - **Cons:** it needs the characters of the old text, which the graph does not hold, and a text two people rewrote at once reads as neither meant it.
+
 ## Operating conditions
 
 - **Several devices of one member**: each writes under the member's name with its own author; a note's batches carry random ids, so two devices' batches never collide, and the fold takes them as any two writers'.
 - **An unstable connection**: a batch whose parent has not arrived stays unseen until it does; a claim, a note's batch or a message another member wrote is reflected when it arrives and its pod-tool catches up. Two members who start the chat while apart each place a chat document, and both read as one chat once they meet.
-- **Clocks that disagree**: a note's order uses no clock. Of two records of one claim id, the one with the later writer's clock stands, so a writer whose clock is ahead wins. A chat's messages are ordered by their writers' clocks, so a message from a device whose clock is behind shows earlier than it was sent.
+- **Clocks that disagree**: a note's order uses no clock. Of one member's records under one claim id, the one with the earlier time stands; another member's clock decides nothing about it. A chat's messages are ordered by their writers' clocks, so a message from a device whose clock is behind shows earlier than it was sent.
 - **A restart**: nothing is kept in memory but the batch being typed, which the host writes before it quits, and the counts of newer records, found again by the next materialization; grants and materializations are registered again at start.
 - **A membership that moves**: the record store keeps a departed member's operations and claims, and the pod-tools read them as any other.
 
 ## Risks / Trade-offs
 
-- Every catch-up of notes and of chat reads every operation of every mergeable-document in the pod, and every catch-up of Info reads every claim record. Fine for hundreds of each; thousands will show, and a chat grows to thousands first. In the chat load test, on a PC at 10,000 messages a send takes about 2 s and a catch-up with nothing new 1.0 s. On a phone a send takes 11 s at 4,000 to 5,000 messages and 15 s past 5,000, and a catch-up with nothing new 25 s at 6,000, against ADR-0024's "within seconds". These were measured before runs of one pod-tool in one pod were made to wait for each other.
+- Every catch-up of notes and of chat reads every operation of every mergeable-document in the pod, and every catch-up of Info reads every claim record. Fine for hundreds of each; thousands will show, and a chat grows to thousands first. In the chat load test, on a PC at 10,000 messages a send takes about 2 s and a catch-up with nothing new 1.0 s. On a phone a send takes 11 s at 4,000 to 5,000 messages and 15 s past 5,000, and a catch-up with nothing new 25 s at 6,000, against the chat requirement that new messages appear within seconds. These were measured before runs of one pod-tool in one pod were made to wait for each other.
 - A send waits for a run of chat in the same pod that is already going, then does its own, so on a phone with a long chat it can take up to one catch-up longer than the figures above. Reading only what was added since the last run is the fix for both (tasks, section 6).
-- Each chat message is an operation of its own, so an entry of its own in the record store. [ADR-0022](../../specs/architecture/adr/0022-pod-tools-reach-the-record-store-through-a-data-access-layer.md) and [ADR-0024](../../specs/architecture/adr/0024-chat-is-a-pod-tool.md) ask for messages in compressed batches, which needs the data access layer's chat archive: a chat of 10,000 messages is 10,001 entries here, and about 50 in batches of 200.
+- Each chat message is an operation of its own, so an entry of its own in the record store. [ADR-0022](../../specs/architecture/adr/0022-pod-tools-reach-the-record-store-through-a-data-access-layer.md) and the chat ADR ask for messages in compressed batches, which needs the data access layer's chat archive: a chat of 10,000 messages is 10,001 entries here, and about 50 in batches of 200.
 - A message shows on another device only after the record store's sync and that device's next materialization: about a second after the records arrive when the host delivers events every second.
 - A host that calls a pod-tool's catch-up itself, beside the engine, runs outside the one-at-a-time order, and an older read can then write over a newer one.
 - Info catches up one pod at a time, so many small pods new to a graph load key by key even where together they are over the graph query engine's bulk threshold. Five new pods of 4 claims each write 20 nodes one key at a time, where one catch-up over all the pods loads them in one bulk load.
-- Two members who make a claim under the same id at once each place a record; one stands, by the writers' clocks, and the other is kept and not read.
+- Two members who make a claim under the same id each keep their own; a reference by the id alone, such as a citation, then names two claims.
+- A step carrying the greatest Lamport value, which only a modified app writes, leaves no greater one: later inserts and styles at the same place are then ordered by batch id rather than by which came after.
 - A host in another language reads notes only through its own implementation, held to this one by the shared vectors alone.
 
 ## Migration Plan

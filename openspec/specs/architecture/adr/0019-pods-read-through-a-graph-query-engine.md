@@ -228,6 +228,10 @@ Chosen option: "The engine knows each client and its grant, and applies the gran
 
 The decision holds when a partition outside a client's grant contributes nothing to any of its reads, and a query naming such a partition fails with a permission error.
 
+A search by meaning is not yet held to grants: the vector index answers from every partition put into it. This is not built yet, and has to be before an assistant searches by meaning.
+
+* **Example:** Alice grants an assistant 5 of her 10 pods. A query of "Taxes", which is outside the grant, fails, while a search by meaning over one index of all 10 can return text from "Taxes".
+
 ### Pros and Cons of the Options
 
 #### The code that hands a reader its access fixes its partitions

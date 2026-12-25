@@ -1,6 +1,6 @@
 # Pod-engine
 
-> Created by Claude, awaiting proofread.
+> Proofread by Max
 
 ## Overview
 

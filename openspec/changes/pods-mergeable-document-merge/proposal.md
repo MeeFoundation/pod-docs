@@ -1,5 +1,7 @@
 # Proposal: pods-mergeable-document-merge
 
+> **Note, 2026-12-25.** The `pod-tools` change takes a merge for notes, as a throwaway prototype: a CRDT of pod-engine's own for text with bold, italic and underline, run on every reader, each operation naming what it depends on. Mergeable-documents proper are expected to use Automerge (call of 2026-12-15). Still open here: the merge of other content, a rich text held as a JSON tree among it; a bound on a document's history; and what an editor shows of concurrent edits.
+
 ## Why
 
 A pod stores a mergeable-document as its operations: every edit is an entry of its own at `by/<pdnid>/mergeable-document/<id>/<op>`, `<op>` naming the writer, its author key, its membership sequence and its own operation sequence, so two writers' operations never share a key ([pod stores](../../specs/components/mee-pdn/data-layer/pod-store/spec.md)). The platform admits the operations of every member, holds them, reconciles and relays them whole among member devices, and hands them back through the pods service's `read_ops`, each with its writer, as opaque bytes ([pdn-node pods](../../specs/components/mee-pdn/pdn-node/pods/spec.md)). What a document reads as — its operations merged into one state — nothing computes: no operation encoding is defined, and neither the platform nor a host merges. Storage, sync and admission are what load testing needs; a person editing a note needs the document.

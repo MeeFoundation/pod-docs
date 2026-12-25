@@ -9,9 +9,9 @@ Every scenario in this change's deltas is a test of `crates/pod-tools`, on a pod
 - [x] 1.1 ADR-0023: pod-tools that apps share ship in pod-engine
 - [x] 1.2 Deltas: mergeable-documents, notes, info
 - [ ] 1.3 ADR-0023, the three specs, the proposal and the design proofread by Max
-- [x] 1.4 ADR-0024: a starter record of chat's ideas and requirements from past conversations
+- [x] 1.4 The chat ADR, a starter record of ideas and requirements from past conversations, moved to the assistant work ([pod-docs#112](https://github.com/MeeFoundation/pod-docs/pull/112))
 - [x] 1.5 Deltas: chat; notes reflected into the graph
-- [ ] 1.6 ADR-0024, the chat delta and the notes reflection proofread by Max
+- [ ] 1.6 The chat delta and the notes reflection proofread by Max
 
 ## 2. The crate implements this design
 
@@ -22,7 +22,7 @@ Every scenario in this change's deltas is a test of `crates/pod-tools`, on a pod
 - [x] 2.5 An editor's changes become steps: keys in a row extend one step, a restyle writes only what changed, a batch is due from 1,000 steps or 256 KiB, and one over 1,048,576 bytes is not written
 - [x] 2.6 Info's claim record on the claim kind, marked `info/1`; a claim of another format left alone (D5)
 - [x] 2.7 A claim checked before it is placed: its type carried, its value fitting the shape, its id not taken (D5)
-- [x] 2.8 Info reflects its claims and their subjects, the newest record of a claim id standing and a subject as its newest claim names it; a made claim reads at once (D6)
+- [x] 2.8 Info reflects its claims and their subjects, one member's first record of a claim id standing and a subject as its newest claim names it; a made claim reads at once (D6)
 - [x] 2.9 Subjects found by id or name, forms derived from shapes and read back with blanks dropped
 - [x] 2.10 The crate's CLAUDE.md and its line in pod-engine's CLAUDE.md describe this design
 - [x] 2.11 Notes reflect every note, folded, into the graph, of the host's type; a whole new text becomes one replace (D7)
@@ -55,3 +55,9 @@ Every scenario in this change's deltas is a test of `crates/pod-tools`, on a pod
 - [x] 6.2 A note's revision is a digest of what is read of it; spans are merged before the fold takes them apart; claim ids are 64 random bits
 - [ ] 6.3 A catch-up reads only what was added since the last one: the record store, or the data access layer, hands out a document's operations after a given one, and the event names the record that changed
 
+## 7. Decisions on the review of pod-docs#106 (2026-12-25)
+
+- [x] 7.1 A whole-text save names the text it started from, and writes nothing over a changed or overlong note (D10)
+- [x] 7.2 A claim and a message are keyed by their writer; a note's batch id names its writer (D3, D6, D8)
+- [x] 7.3 Info's registered version names the host's types (D6)
+- [x] 7.4 pod-agent adapted: its screens warn when a note changed while it was edited

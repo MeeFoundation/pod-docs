@@ -1,6 +1,6 @@
 # The engine's clients: versions, grants and materialization
 
-> **Created by Claude, awaiting proofread.** Not reviewed by a human - do not submit or circulate as approved.
+> Proofread by Max
 
 ## Why
 
@@ -31,6 +31,7 @@ The pod-tools' own capabilities are changed in the open change `pod-tools`.
 - The data access layer (ADR-0022), which is the maintainer's to build. The change `pod-tools` has a stand-in for it.
 - A store for private records (ADR-0020, DR-1, open).
 - A time-ordered index, agreed on 2026-12-18. LadybugDB's secondary index answers exact matches only, so it can't serve a page read newest first.
+- Grants on search by meaning. The vector index takes no partition and answers from all it holds. It has to be held to grants before an assistant searches by meaning ([ADR-0019](../../specs/architecture/adr/0019-pods-read-through-a-graph-query-engine.md), DR-3).
 
 ## Impact
 

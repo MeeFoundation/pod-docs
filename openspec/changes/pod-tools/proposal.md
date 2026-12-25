@@ -4,7 +4,7 @@
 
 ## Why
 
-A pod's records mean nothing to pod-engine: the record store keeps payloads as opaque bytes, and the pods service hands a mergeable-document's operations back unmerged ([pdn-node pods](../../specs/components/mee-pdn/pdn-node/pods/spec.md)). Every application has so far carried its own pod-tools to give them meaning, so two applications showing one pod can read its content differently. [ADR-0023](../../specs/architecture/adr/0023-pod-tools-that-apps-share-ship-in-pod-engine.md) puts the pod-tools that apps share into pod-engine. This change specifies and builds the first of them: the reading of mergeable-documents by their format, notes, Info's claims and the members' chat ([ADR-0024](../../specs/architecture/adr/0024-chat-is-a-pod-tool.md)), each reflected into the graph, where hosts read it.
+A pod's records mean nothing to pod-engine: the record store keeps payloads as opaque bytes, and the pods service hands a mergeable-document's operations back unmerged ([pdn-node pods](../../specs/components/mee-pdn/pdn-node/pods/spec.md)). Every application has so far carried its own pod-tools to give them meaning, so two applications showing one pod can read its content differently. [ADR-0023](../../specs/architecture/adr/0023-pod-tools-that-apps-share-ship-in-pod-engine.md) puts the pod-tools that apps share into pod-engine. This change specifies and builds the first of them: the reading of mergeable-documents by their format, notes, Info's claims and a throwaway prototype of the members' chat, each reflected into the graph, where hosts read it.
 
 **Example:** Alice and Bob edit the note "Trip" in one pod at once, in two applications. Today each application decodes and merges the operations with its own code, and the note reads the same on both only while the two implementations agree byte for byte. With this change both link `crates/pod-tools`, and the same operations fold into the same text on both.
 
@@ -16,12 +16,12 @@ A pod's records mean nothing to pod-engine: the record store keeps payloads as o
 - Notes reflected into the graph: each note, folded, as one node of a type the host names, so a host reads notes from the graph alone.
 - Info: claims placed as records of the record store's claim kind, checked against their type's shape, reflected with their subjects into the graph, found by type, field and subject, and made from forms.
 - Chat: a pod's conversation as messages appended to chat documents, mergeable-documents of the chat format, version 1; every chat document the pod holds read as one conversation; messages reflected into the graph and read from there a window at a time.
-- ADR-0023, ADR-0024 and four capabilities under `components/mee-pdn/pod-tools`.
+- ADR-0023 and four capabilities under `components/mee-pdn/pod-tools`.
 
 ## Out of Scope
 
 - The board's format, which is a mergeable-document too and follows as a change of its own.
-- How chat messages could travel faster than the record store's sync, notifications, and batching and trimming a long chat's history: see the starter record ADR-0024.
+- How chat messages could travel faster than the record store's sync, notifications, and batching and trimming a long chat's history: see the chat ADR, kept with the assistant work in [pod-docs#112](https://github.com/MeeFoundation/pod-docs/pull/112).
 - The conversation with an assistant, which is not the members' chat.
 - Deleting a claim or a note, which waits on record deletion (the open change `pods-record-deletion`).
 - Bounding a note's history: a note keeps every operation for as long as the pod lives.
@@ -44,5 +44,5 @@ None.
 ## Impact
 
 - **pod-engine**: `crates/pod-tools`, its line in the workspace's members and in `CLAUDE.md`. What the pod-tools need from `crates/graph-query-engine` (versions, grants, materialization) is the change `gqe-clients-and-materialization`.
-- **pod-docs**: ADR-0023, ADR-0024, this change and its four capabilities.
+- **pod-docs**: ADR-0023, this change and its four capabilities.
 - **The open change `pods-mergeable-document-merge`**: for notes, this change takes a merge of pod-engine's own, run on every reader, with each operation naming what it depends on. That change's questions stay open for other content.

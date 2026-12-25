@@ -26,7 +26,7 @@ A batch goes on with:
 
 | size | field |
 |---|---|
-| 16 | batch id, random |
+| 16 | batch id: the first 8 bytes of the BLAKE3 hash of the writer's `PdnId`, then 8 random bytes |
 | 8 | time: milliseconds since 1970 by the writer's clock |
 | 2 | step count, at least 1 |
 | … | the steps |
@@ -64,11 +64,16 @@ A reader SHALL fold a note's batches into its text by these rules, and the text 
 - Each attribute of each character is a register of its own, set by the newest style step on it, by Lamport, batch id and step index. An insert's style holds until a style step on that attribute.
 - A span reaches only the characters its batch inserted.
 - A run whose parent is not held stays unseen until it is.
-- A batch id met twice counts the first time only, in the store's order.
+- A batch whose id does not start with its writer's 8 bytes is malformed, so no writer can use another's batch id. Of one writer's batches under one id, the first in the store's order counts.
 
 A new step SHALL take a Lamport one above the greatest the writer has seen in the note, or that greatest value itself where the layout holds none above it. Folding SHALL cost in proportion to the note's operations and characters, so spans laid over one another cost no more than one.
 
 **Example:** Alice writes "Hello world" in batch A with Lamport 1. Bob, having read it, inserts "brave " after the space, with Lamport 2, while Alice, before reading Bob's insert, makes "world" bold with Lamport 2. The space now has two children, Bob's "brave " and the rest of Alice's run, and Bob's is newer, so every reader shows "Hello brave world" with "world" in bold.
+
+#### Scenario: A batch under another member's id is not read
+
+- **WHEN** Alice writes "Hello" in a note, and Bob appends a batch of "Bye" under the id of her batch
+- **THEN** every reader still reads "Hello" and counts 1 malformed operation, and the notes capability refuses to write such a batch for Bob
 
 #### Scenario: The shared folds read alike in either order
 
@@ -142,6 +147,22 @@ A batch SHALL be due from 1,000 steps or 256 KiB on, whether or not the editor p
 
 - **WHEN** a note reads "Hello world" and the editor hands over "Hello brave new world", then "Help world"
 - **THEN** the first is one insert of "brave new " after the space, nothing deleted, and the note then folds as "Help world"
+
+### Requirement: A whole-text save writes only over the text it started from
+
+A save of a whole new text SHALL name the text the editor started from. Where the note's records no longer fold into that text, and do not already fold into the new one, the save SHALL write nothing and answer the note as it reads now, so the host can ask the member whether to write over it, merge, or keep both. Where the note folds into more bytes than the graph holds, the save SHALL write nothing, since no editor has seen all of it.
+
+**Example:** Alice's editor shows "Hello world". Bob's word arrives and the note reads "Hello brave world". Alice saves "Hello world!" from "Hello world": nothing is written, and her host shows her "Hello brave world". If she chooses to write over it, her host saves "Hello world!" from "Hello brave world", and Bob's word is deleted by that save.
+
+#### Scenario: A save over a changed note is refused
+
+- **WHEN** a note changes after an editor read it, and that editor saves a whole new text from what it read
+- **THEN** nothing is written, the save answers the note as it reads now, and a save from that text is taken
+
+#### Scenario: A note longer than the graph holds is not saved whole
+
+- **WHEN** a note folds into 262,145 bytes, and an editor saves a short text from the 262,144 bytes the graph shows
+- **THEN** nothing is written, and the note keeps its 262,145 bytes
 
 ### Requirement: Every note the pod holds is reflected into the graph
 
