@@ -12,14 +12,17 @@ The reviews of 2026-12-18 and 2026-12-22 changed what the graph query engine doe
 - A client reaches the graph through a `Client` held to the partitions it was granted: it reads, writes its own zones and announces events only there.
 - A client registers a materialization for event types. An event delivered to the engine calls every materialization registered for its type.
 - A key written only in part keeps no revision.
+- The engine runs one materialization at a time for each client and partition.
+- Clearing and unregistering a client takes out the kinds registered under it too, such as `info:subjects` under `info`.
 - The pod-tools follow: they declare a version and their own types, are materialized by the engine, and count records written by a newer version instead of dropping them silently.
 
 ## Capabilities
 
 ### Modified Capabilities
 
-- `components/mee-pdn/graph-query-engine/materialization-interface`: versions, materializations, events, the partly written key, grants.
+- `components/mee-pdn/graph-query-engine/materialization-interface`: versions, materializations, events, the partly written key, grants, clearing up.
 - `components/mee-pdn/graph-query-engine/queries`: a client's handle is held to its grant.
+- `components/mee-pdn/graph-query-engine/storage`: registering again changes nothing for the same version and ontology.
 
 The pod-tools' own capabilities are changed in the open change `pod-tools`.
 

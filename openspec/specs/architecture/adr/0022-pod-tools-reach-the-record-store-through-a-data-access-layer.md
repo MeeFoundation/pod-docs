@@ -12,7 +12,7 @@ This ADR records what the data access layer should be: wishes about an ideal lay
 
 A pod-tool keeps its content as [data records](../language/data-record.md) in the pod's record store, which syncs among the pod's members ([ADR-0020](0020-pod-tools-write-replace-and-remove-their-own-graph-data.md)). Today a pod-tool writes keys and values into the record store itself. The record store gives it no space of its own, so a pod-tool reads every record of the pod to find its own, and the records grow with every change.
 
-Writing to the record store isn't a plain key-value write. Every record carries metadata for the hash chain of the device that wrote it ([ADR-0017](0017-keri-identity-layer.md)). Deleting a record leaves a tombstone: its content goes and its metadata stays ([ADR-0017](0017-keri-identity-layer.md), DR-17). A pod-tool can't manage the hash chain, and shouldn't have to. Every record also costs that metadata, however small its content. One record per chat message would make the store grow far faster than the chat.
+Writing to the record store isn't a plain key-value write. The identity layer proposed in [ADR-0017](0017-keri-identity-layer.md) gives every record metadata for the hash chain of the device that wrote it, and makes deleting a record leave a tombstone: its content goes and its metadata stays (DR-17). A pod-tool can't manage the hash chain, and shouldn't have to. Every record also costs that metadata, however small its content. One record per chat message would make the store grow far faster than the chat.
 
 How should a pod-tool put its data into the record store?
 

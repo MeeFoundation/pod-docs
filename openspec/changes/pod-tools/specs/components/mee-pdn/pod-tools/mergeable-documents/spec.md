@@ -10,7 +10,7 @@ How a pod-tool reads the mergeable-documents of its own format among every merge
 
 ### Requirement: A document is of a format by its placer's header
 
-A mergeable-document SHALL be of a format when an operation written by the member the record is placed under decodes as that format's header. The first such operation SHALL be the document's header. Every other operation that decodes as one of the format's operations SHALL be the document's, with its writer, in the order the record store lists them. An operation off the format, a header written by any other member, and a header after the first SHALL be counted as malformed and SHALL count for nothing else.
+A mergeable-document SHALL be of a format when an operation written by the member the record is placed under decodes as that format's header. The first such operation, in the order the record store lists them, SHALL be the document's header. Every other operation that decodes as one of the format's operations SHALL be the document's, with its writer, in the order the record store lists them. An operation off the format, a header written by any other member, and a header after the first SHALL be counted as malformed and SHALL count for nothing else.
 
 **Example:** in pod "Ginger", Alice places the mergeable-document "milk, eggs", whose first operation is no note header, and the note "Groceries", whose first operation is a note header; she appends "not a note operation" to the note. Bob then appends a note header to each document.
 
@@ -26,7 +26,7 @@ A mergeable-document SHALL be of a format when an operation written by the membe
 
 ### Requirement: A pod-tool reaches a pod's record store through its host
 
-A pod-tool SHALL read and write a pod's records only through a data access layer of the crate, which passes each call to the interface its host provides for one identity in one pod: place a record of a kind, append an operation to a mergeable-document, read a record's payload, read a mergeable-document's operations each with its writer, and list the pod's records. Every record and operation SHALL be written under that identity's own name. A pod-tool SHALL depend on no host.
+A pod-tool SHALL read and write a pod's records only through a data access layer of the crate, which passes each call to the interface its host provides for one identity in one pod: place a record of a kind, append an operation to a mergeable-document, read a record's payload, read a mergeable-document's operations each with its writer, and list the pod's records. Every record and operation SHALL be written under that identity's own name. A pod-tool SHALL depend on no host. It SHALL add no access rule of its own: who may read or write a pod's records is the record store's to decide ([pdn-node pods](../../pdn-node/pods/spec.md)), where each permission is stated with the denial beside it.
 
 **Example:** on Alice's phone, the host gives the notes pod-tool Alice's access to pod "Ginger", over the runtime's pods service. Every operation the notes pod-tool writes is under Alice's name, and every operation it reads comes with its writer, Alice or Bob.
 
@@ -39,12 +39,19 @@ A pod-tool SHALL read and write a pod's records only through a data access layer
 
 A pod-tool SHALL register its version and its materialization with the graph query engine, and SHALL write the graph only through the client it is granted. A write of its own SHALL place or append the record, announce the pod-tool's event, and read back from the graph. Records that arrived SHALL reach the graph when the host delivers `records-changed` for their pod, with no other call.
 
+A pod-tool's catch-up is what its materialization runs: it brings the pod-tool's zone of one pod in line with the pod's records, writing what is new or changed and removing every key no record stands for. It SHALL read the keys its zone holds before it reads the records, so a key written between the two is kept. The graph may be behind the records, or made again, when a host starts, so a host SHALL deliver `records-changed` for every pod it grants once it has registered its pod-tools.
+
 **Example:** Bob's message arrives on Alice's phone. Her host delivers `records-changed` for the pod, the engine calls chat's materialization, and her chat window shows the message.
 
 #### Scenario: An event materializes what arrived
 
 - **WHEN** a message is appended to a pod's chat document, and the host delivers `records-changed` for the pod
 - **THEN** the chat window holds it, with no catch-up called
+
+#### Scenario: A restart and a takeover leave the same keys
+
+- **WHEN** a pod holds a note, two messages and a claim, the graph is opened again, and then each pod-tool is cleared and registered anew
+- **THEN** after each of the two, one `records-changed` for the pod leaves every zone holding the keys it held before
 
 ### Requirement: A newer version's records are counted, not dropped
 
@@ -56,20 +63,3 @@ A record or operation of a newer version of a format SHALL be counted for its po
 
 - **WHEN** a chat document holds a message of version 1 and one of version 2, and it is materialized
 - **THEN** the window holds the first, and 1 newer operation is counted for the pod
-
-### Requirement: The graph holds a bounded text
-
-A chat message longer than 65,536 bytes SHALL be refused before anything is written. A message's text in the graph SHALL be at most 65,536 bytes and a note's at most 262,144, whatever its records hold, and a claim's value SHALL be at most 65,536 bytes of JSON.
-
-**Example:** Bob pastes a 100 KB message into chat. It is refused, and the pod holds no record of it.
-
-#### Scenario: A message over the bound is not sent
-
-- **WHEN** a message of 65,537 bytes is sent
-- **THEN** it is refused, and the pod holds no record of it
-
-#### Scenario: A claim over the bound is left out
-
-- **WHEN** a pod holds a claim record whose value is over 65,536 bytes, beside one within it, and Info catches up
-- **THEN** the graph holds the claim within the bound alone, and the other is reported as left out
-

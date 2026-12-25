@@ -10,7 +10,7 @@ A pod's records mean nothing to pod-engine: the record store keeps payloads as o
 
 ## What Changes
 
-- A new crate in mee-pdn, `crates/pod-tools`, which depends on `pdn-types` and the graph query engine alone and reaches a pod's record store through an interface its host implements.
+- A new crate in pod-engine, `crates/pod-tools`, which depends on `pdn-types` and the graph query engine alone and reaches a pod's record store through an interface its host implements.
 - Mergeable-documents of a format: a document is of a format by its placer's header, and what does not decode is counted as malformed.
 - Notes: the note format, version 2, its fold into one text, a causal tree of characters ordered by Lamport clocks, and the turning of an editor's changes into batches. An implementation of the same format in another language exists, and the shared test vectors hold the two to the same bytes and the same folds.
 - Notes reflected into the graph: each note, folded, as one node of a type the host names, so a host reads notes from the graph alone.
@@ -26,7 +26,7 @@ A pod's records mean nothing to pod-engine: the record store keeps payloads as o
 - Deleting a claim or a note, which waits on record deletion (the open change `pods-record-deletion`).
 - Bounding a note's history: a note keeps every operation for as long as the pod lives.
 - What a person or a model sees: screens, when a batch goes out, retries, tool descriptions and permissions stay with each host.
-- A host binding in mee-pdn: the mobile host does not offer the pod-tools; pdn-agent's phone app links them through a library of its own.
+- A host binding in pod-engine: the mobile host does not offer the pod-tools; pod-agent's phone app links them through a library of its own.
 
 ## Capabilities
 
@@ -43,6 +43,6 @@ None.
 
 ## Impact
 
-- **mee-pdn**: `crates/pod-tools`, its line in the workspace's members and in `CLAUDE.md`. No other crate changes.
+- **pod-engine**: `crates/pod-tools`, its line in the workspace's members and in `CLAUDE.md`. What the pod-tools need from `crates/graph-query-engine` (versions, grants, materialization) is the change `gqe-clients-and-materialization`.
 - **pod-docs**: ADR-0023, ADR-0024, this change and its four capabilities.
 - **The open change `pods-mergeable-document-merge`**: for notes, this change takes a merge of pod-engine's own, run on every reader, with each operation naming what it depends on. That change's questions stay open for other content.

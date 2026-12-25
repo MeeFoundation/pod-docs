@@ -24,28 +24,34 @@ Every scenario in this change's deltas is a test of `crates/pod-tools`, on a pod
 - [x] 2.7 A claim checked before it is placed: its type carried, its value fitting the shape, its id not taken (D5)
 - [x] 2.8 Info reflects its claims and their subjects, the newest record of a claim id standing and a subject as its newest claim names it; a made claim reads at once (D6)
 - [x] 2.9 Subjects found by id or name, forms derived from shapes and read back with blanks dropped
-- [x] 2.10 The crate's CLAUDE.md and its line in mee-pdn's CLAUDE.md describe this design
+- [x] 2.10 The crate's CLAUDE.md and its line in pod-engine's CLAUDE.md describe this design
 - [x] 2.11 Notes reflect every note, folded, into the graph, of the host's type; a whole new text becomes one replace (D7)
 - [x] 2.12 The chat format, version 1; a blank message refused; an operation off the format and a second header shown as nothing (D8)
 - [x] 2.13 Every chat document the pod holds read as one chat; a message's author is its writer; a window read from the graph, newest messages oldest first (D8)
 
-## 3. The crate in mee-pdn
+## 3. The crate in pod-engine
 
-- [x] 3.1 `crates/pod-tools` in mee-pdn, named in the workspace's members, with its tests; nothing else in mee-pdn changes but the member line and the crate's line in `CLAUDE.md`
-- [x] 3.2 The crate passes mee-pdn's lints and checks: `just check` clean, and every crate it uses already in the workspace's lock
-- [x] 3.3 pdn-agent's Info runs on the crate, its own copy deleted, and its tests pass
-- [x] 3.4 pdn-agent hosts the four pod-tools over the pods' own records, natively on a computer and through the facade on a phone, its screens reading the graph alone
+- [x] 3.1 `crates/pod-tools` in pod-engine, named in the workspace's members, with its tests and its line in `CLAUDE.md`
+- [x] 3.2 The crate passes pod-engine's lints and checks: `just check` clean, and every crate it uses already in the workspace's lock
+- [x] 3.3 pod-agent's Info runs on the crate, its own copy deleted, and its tests pass
+- [x] 3.4 pod-agent hosts the three pod-tools over the pods' own records, natively on a computer and through the facade on a phone, its screens reading the graph alone
 - [x] 3.5 Bob on the phone and Alice on the computer read each other's messages, notes and claims from their own graphs
 
 ## 4. Gates
 
 - [x] 4.1 `openspec validate --all --strict` and `python3 -I scripts/check-docs.py` pass
-- [ ] 4.2 mee-pdn's CI passes on the pull request
+- [ ] 4.2 pod-engine's CI passes on the pull request
 
 ## 5. The reviews of 2026-12-18 and 2026-12-22
 
 - [x] 5.1 Pod-tools register a version and are materialized by the engine (D9)
 - [x] 5.2 A newer version's records are counted; the graph holds a bounded text
 - [x] 5.3 A stand-in data access layer between the pod-tools and `Records` (D1)
-- [x] 5.4 pdn-agent adapted: its tests and a short load test pass
+- [x] 5.4 pod-agent adapted: its tests and a short load test pass
+
+## 6. Follow-ups
+
+- [x] 6.1 A catch-up reads its keys before the records and removes the keys no record stands for; a restart and a takeover leave the same keys
+- [x] 6.2 A note's revision is a digest of what is read of it; spans are merged before the fold takes them apart; claim ids are 64 random bits
+- [ ] 6.3 A catch-up reads only what was added since the last one: the record store, or the data access layer, hands out a document's operations after a given one, and the event names the record that changed
 

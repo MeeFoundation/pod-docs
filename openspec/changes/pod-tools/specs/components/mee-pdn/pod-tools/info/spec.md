@@ -25,7 +25,7 @@ Info SHALL place each claim as one record of the record store's claim kind, whos
 
 ### Requirement: A claim is checked before it is placed
 
-Info SHALL refuse a claim, and place nothing, when its type is not one a claim can carry, when its value does not fit its type's shape by the check the graph query engine makes, or when its id is already a claim in the pod. A claim made without an id SHALL be given a random one.
+Info SHALL refuse a claim, and place nothing, when its type is not one a claim can carry, when its value does not fit its type's shape by the check the graph query engine makes, or when its id is already a claim in the pod. A claim made without an id SHALL be given a random one, of 64 random bits.
 
 **Example:** Alice makes a claim about Ginger whose `medication` is a sentence rather than a list of medications. It is refused with the reason, and the pod holds no more records than before.
 
@@ -36,7 +36,7 @@ Info SHALL refuse a claim, and place nothing, when its type is not one a claim c
 
 ### Requirement: Every claim the pod holds is reflected into the graph
 
-Info SHALL write each claim the pod holds into its zone of the pod's partition, under the claim's id as key and name, as a node of the claim's type with the claim's value, its writer as author, its time and its device, about its subject. Where several records hold one claim id, the newest by time and then by record SHALL stand. Info SHALL write each subject into a zone of its own, under the subject's id, labelled and typed as the newest claim about it names it, of the default subject type where that type is no subject type. A key's revision SHALL be the record it stands on, and a key whose revision is unchanged SHALL NOT be written again. A claim Info makes SHALL be reflected before the call returns, so its writer reads it at once; a claim another member made SHALL be reflected when Info next catches up.
+Info SHALL write each claim the pod holds into its zone of the pod's partition, under the claim's id as key and name, as a node of the claim's type with the claim's value, its writer as author, its time and its device, about its subject. Where several records hold one claim id, the newest by time and then by record SHALL stand. Info SHALL write each subject into a zone of its own, under the subject's id, labelled and typed as the newest claim about it names it, of the default subject type where that type is no subject type. A key's revision SHALL be the record it stands on, and a key whose revision is unchanged SHALL NOT be written again. A key of a claim or of a subject that no claim record the pod holds stands for SHALL be removed, and a catch-up SHALL keep a claim made while it reads the records. A claim Info makes SHALL be reflected before the call returns, so its writer reads it at once; a claim another member made SHALL be reflected when Info is next materialized for the pod.
 
 **Example:** Alice claims that Ginger takes Clavamox. Once the record reaches Bob's phone and his Info catches up, Bob finds the claim about "ginger" in his own graph, written by Alice. Bob's claim about "  ginger " that Ginger takes Amoxil is about the same subject, which then carries 2 claims.
 
@@ -44,6 +44,37 @@ Info SHALL write each claim the pod holds into its zone of the pod's partition, 
 
 - **WHEN** Alice makes a claim about "Ginger", and Bob, a member of the pod with a graph of his own, catches up and then makes a claim about "  ginger "
 - **THEN** Bob finds Alice's claim about "ginger", written by Alice; his claim is about the same subject; and once Alice catches up, the subject carries 2 claims and a filter on the brand name finds Bob's claim alone
+
+#### Scenario: Of two records under one claim id the later stands
+
+- **WHEN** a pod holds two records under the claim id `c1`, of "Amoxil" at time 2 and of "Clavamox" at time 1, placed in that order, and Info catches up
+- **THEN** the claim `c1` reads "Amoxil"
+
+#### Scenario: A subject of no subject type takes the default
+
+- **WHEN** a claim record names its subject's type as `mee:PetMedicationRecord:v1`, and Info catches up
+- **THEN** the subject is of the default subject type, `mee:Subject:v1`
+
+#### Scenario: A key no claim record stands for is removed
+
+- **WHEN** Info's two zones each hold a key no claim record stands for, beside a claim and its subject, and Info catches up
+- **THEN** each zone holds the claim's or the subject's key alone
+
+#### Scenario: A claim made during a catch-up stays
+
+- **WHEN** Alice claims something about a second subject while her Info's catch-up is reading the records
+- **THEN** her graph holds both claims and both subjects after the catch-up
+
+### Requirement: A claim's value in the graph is bounded
+
+A claim's value in the graph SHALL be at most 65,536 bytes of JSON. A claim record whose value is over that SHALL be left out of the graph and reported.
+
+**Example:** a member's app places a claim record whose value is 100 KB of JSON. Every member's graph holds the pod's other claims, and Info reports that one as left out.
+
+#### Scenario: A claim over the bound is left out
+
+- **WHEN** a pod holds a claim record whose value is over 65,536 bytes, beside one within it, and Info catches up
+- **THEN** the graph holds the claim within the bound alone, and the other is reported as left out
 
 ### Requirement: A subject is found by the name a person says
 

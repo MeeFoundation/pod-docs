@@ -129,12 +129,12 @@ The engine changes the graph only when a materialization or the app tells it to,
 
 | what happens | who does what | what the graph holds |
 |---|---|---|
-| Alice writes the note "flea treatment on the 3rd" | the notes pod-tool writes the note's data record; its materialization writes the note's key | the note, about the subject Ginger |
+| Alice writes the note "flea treatment on the 3rd" | the notes pod-tool writes the note's data record; its materialization writes the note's key | the note |
 | Alice edits the note | the notes pod-tool writes the edit to the record store; its materialization writes the key again | the edited note, under the same node id |
 | an app update brings a new version of the notes pod-tool | the old version is unregistered along with its data; the new one registers and materializes every note from the data records (DR-3) | the same notes, under new node ids, in the new shape |
 | the app is killed while 500 notes are being written | nothing at that moment; the engine drops its own unfinished bulk write when the graph next opens | for every key, either all of it or none of it |
 | the app starts again | the notes materialization compares its keys with the data records and writes what is missing | all 500 notes |
-| Alice deletes the note, the only one about Ginger | the notes pod-tool deletes the data record; its materialization removes the note's key, then the subject Ginger that it wrote | neither, unless another key holds a node for Ginger |
+| Alice deletes the note | the notes pod-tool deletes the data record; its materialization removes the note's key | nothing of the note |
 
 #### Coming in
 
@@ -203,7 +203,7 @@ The engine changes the graph only when a materialization or the app tells it to,
 * Good, because a crash leaves every key whole, old or new, so catch-up finds exactly what to write again and no reader ever sees a half-written key.
 * Good, because every repair is the same operation, rewriting from the data records, which is the normal path and is already tested.
 * Bad, because a missed call leaves data in the graph forever. Nothing notices a pod-tool that left without cleaning up.
-* Bad, because a repair or a new version rewrites a pod-tool's whole data, and recomputes the vectors for its texts searched by meaning. How long that takes on a phone hasn't been measured.
+* Bad, because a repair or a new version rewrites a pod-tool's whole data, and recomputes the vectors for its texts searched by meaning. A full rewrite hasn't been timed on a phone. A catch-up that writes nothing takes 25 s there for a chat of 6,000 messages.
 * Bad, because every pod-tool does its own checking, and one that checks nothing keeps what it lost until the whole graph is rebuilt.
 * Bad, because a node id can't be stored outside the graph, so everything stored refers to nodes by pod-tool, key and name instead.
 * Bad, because when a pod-tool leaves, its graph data goes with it, so other pod-tools lose what they read from it, while its data records stay in the record store.
@@ -264,7 +264,7 @@ How versions that run side by side in one pod stay in agreement is DR-4.
 
 ### Considered Options
 
-* A new version replaces the old one as a whole: the old one leaves the registry along with its graph data, and the new one materializes everything from the data records.
+* A new version replaces the old one as a whole: the old one leaves the engine's list of registered pod-tools along with its graph data, and the new one materializes everything from the data records.
 * A compatible version keeps the old graph data and rewrites it in the new shape; an incompatible one registers as a different pod-tool.
 * Each version ships a migration of the graph data from the version before it.
 
@@ -272,7 +272,7 @@ How versions that run side by side in one pod stay in agreement is DR-4.
 
 Chosen option: "A new version replaces the old one as a whole", because it is the same operation as every repair in DR-2, rewriting from the data records, and asks nothing of a version beyond reading the data records.
 
-* **The graph query engine keeps a registry of its clients.** A pod-tool registers its name and version there, with its ontology and materialization, and the registry holds the partitions it is granted (ADR-0019, DR-3). Registering the same version again changes nothing, so restarting the app is not an update. Registering another version is refused until the old one has left.
+* **The graph query engine keeps a list of its registered clients.** A pod-tool registers its name and version there, with its ontology and materialization, and the list holds the partitions it is granted (ADR-0019, DR-3). Registering the same version again changes nothing, so restarting the app is not an update. Registering another version is refused until the old one has left.
 * **One pod-tool of each kind at a time.** A pod-tool has a kind, such as `chat` or `notes`. The app gives its members no choice between two pod-tools of one kind: not two chats, and not two versions of one chat. A pod-tool may hold more than one kind in the graph, such as Info's claims and subjects, and a takeover removes all of them. Any mix of versions of different kinds is allowed: notes 1 with chat 2, but never chat 1 with chat 2.
 * **On an update, the old version leaves and the new one comes in.** The app unregisters the old version, which clears everything it wrote to the graph, and then registers the new one, which materializes its part of the graph from the data records.
 * **A version covers everything that shapes the data:** its types, serialization formats, materialization and the update events it takes. A change to any of them is a new version. An app release that changes none of them isn't.
@@ -293,7 +293,7 @@ The engine's spec today replaces a kind's ontology when it is registered again, 
 
 ### Validation
 
-The decision holds when, after an update, the graph holds nothing the old version wrote, the new version's part of the graph matches what it materializes from the same data records on a fresh device, and the registry holds only the new version. Registering the same version again changes nothing, and registering another version of a kind is refused until the first has left.
+The decision holds when, after an update, the graph holds nothing the old version wrote, the new version's part of the graph matches what it materializes from the same data records on a fresh device, and only the new version is registered. Registering the same version again changes nothing, and registering another version of a kind is refused until the first has left.
 
 ### Pros and Cons of the Options
 
@@ -316,7 +316,7 @@ The decision holds when, after an update, the graph holds nothing the old versio
 ### Open Questions
 
 * **Private records of an older version.** Which private records of an older version are kept, and which the new version removes, is open.
-* **How a pod-tool proves which version it is.** A pod-tool identifies itself by its name and version, which proves nothing. Whether the registry holds an identity and a hash of each version, shipped with the app, is open.
+* **How a pod-tool proves which version it is.** A pod-tool identifies itself by its name and version, which proves nothing. Whether a registration holds an identity and a hash of each version, shipped with the app, is open.
 
 ## DR-4: Versions of a pod-tool share a pod through version numbers that records carry
 
@@ -386,3 +386,7 @@ The decision holds when two members on different versions of a pod-tool both see
 * **How a pod-tool declares the versions it reads.** In its code, or through an interface the engine resolves when it runs, is open.
 * **How agreement is tested**, for example with shared test vectors that each version reads.
 * **Another implementation.** Whether an app that implements a pod-tool again in another language follows the same rules is open.
+* **Which version a reader means.** A pod-tool reads another's data from the graph, which the local version of that pod-tool wrote, and the version a record names doesn't reach the reader. Whether a declared version is the record's or the materialization's is open.
+  * **Example:** Alice's calendar declares that it reads notes 1. Bob's notes 2 writes a record; on Alice's phone, notes 1.4 materializes what it can of it, and the calendar reads that node.
+* **Versions of vectors.** Vectors are made outside the pod-tools, so a new model has no pod-tool version to raise. What carries a vector's version is open.
+  * **Example:** an app update swaps the embedding model while the notes pod-tool stays 1.4.
