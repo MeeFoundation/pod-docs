@@ -1,6 +1,6 @@
 ---
 status: proposed
-date: 2026-12-24
+date: 2026-12-26
 ---
 # Pod-tools describe their API to the Assistant
 
@@ -8,7 +8,7 @@ date: 2026-12-24
 
 ## Context and Problem Statement
 
-The Assistant changes pod data only through pod-tools ([ADR-0025](0025-ai-assistant.md), DR-5). Its language model chooses which operation to call, so it needs a description of the operations that a model can read. A [pod-tool](../language/pod-tool.md) today has an interface for code and none for a model.
+The Assistant changes pod data only through pod-tools ([ADR-0025](0025-ai-assistant.md), DR-5). Its language model chooses which operation to call, so it needs a description of the operations that a model can read. A [pod-tool](../language/pod-tool.md)'s interface for code doesn't give a model that.
 
 How does the Assistant learn what each pod-tool can do?
 
@@ -33,7 +33,7 @@ Chosen option: "Each pod-tool publishes a description of its API", because the p
 * **Every pod-tool that the Assistant can use publishes a description of its operations,** in a form a language model can use, probably in the style of the Model Context Protocol (MCP).
 * **The description ships with the pod-tool** and matches its version.
 * **It says what an operation does and what it needs,** whether it reads or changes data and, for a change, whether other members will see it and whether it replaces something.
-* **An operation that changes data carries the mark** that the change was made on the user's behalf ([ADR-0025](0025-ai-assistant.md), DR-2).
+* **An operation that changes data says what it changed,** so that the Assistant can record where the change came from ([ADR-0025](0025-ai-assistant.md), DR-2).
 
 The Assistant reads pod data through the graph query engine ([ADR-0025](0025-ai-assistant.md), DR-4). The description is how it changes that data.
 
@@ -59,7 +59,7 @@ The decision holds when the Assistant changes a new pod-tool's data with no chan
 
 ### The Assistant keeps its own list of operations
 
-* Good, because pod-tools stay as they are. The prototype Assistant works this way.
+* Good, because pod-tools stay as they are.
 * Bad, because every new or changed pod-tool means a change to the Assistant, and the two can drift apart unnoticed.
 
 ## More Information
@@ -67,5 +67,4 @@ The decision holds when the Assistant changes a new pod-tool's data with no chan
 ### Open questions
 
 * **The format.** Whether it is MCP itself or a format like it is open.
-* **A description is text the model reads.** It can steer the model, although only the user's messages are meant to be instructions ([ADR-0025](0025-ai-assistant.md), DR-6). Every pod-tool is our own code today. What checks a description from anyone else is open.
-* **The mark.** Where an operation records that the Assistant made a change, and who can see it, is open with [ADR-0025](0025-ai-assistant.md), DR-2.
+* **A description is text the model reads.** It can steer the model, although only the user's messages are meant to be instructions ([ADR-0025](0025-ai-assistant.md), DR-6). What checks the description of a pod-tool from outside pod-engine is open.

@@ -12,7 +12,7 @@ date: 2026-12-23
 
 ## Context
 
-The members of a pod talk to each other in it. Chat was taken as an example of a more complex [pod-tool](../language/pod-tool.md), to test the design of the pod-tool interface (2026-12-18). How chat messages travel, the chat's backend, was left outside that work (2026-12-18), and chat is not in the first MVP (2026-12-18).
+The members of a pod talk to each other in it. Chat was taken as an example of a more complex [pod-tool](../language/pod-tool.md), to test the design of the pod-tool interface (2026-12-18). How chat messages travel, the chat's backend, was left outside that work (2026-12-18).
 
 ## Decisions
 
