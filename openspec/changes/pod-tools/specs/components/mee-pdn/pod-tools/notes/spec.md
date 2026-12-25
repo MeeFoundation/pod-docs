@@ -20,13 +20,13 @@ Every operation starts with:
 | 4 | 1 | version, 2 |
 | 5 | 1 | kind: 0 header, 1 batch |
 
-A header goes on with the time it was placed, a u64 of milliseconds since 1970 by the placer's clock, and then the title: 1 to 200 bytes of UTF-8 with no control character. The title does not change.
+A header goes on with the time it was placed, a u64 of milliseconds since 1970 by the placer's clock, and then the title: 1 to 200 bytes of UTF-8 with no control character. A note has no operation that changes its title, and where its placer wrote more than one header, the first in the order the record store lists them stands.
 
 A batch goes on with:
 
 | size | field |
 |---|---|
-| 16 | batch id, random |
+| 16 | batch id: the first 8 bytes of the BLAKE3 hash of the writer's `PdnId`, then 8 random bytes |
 | 8 | time: milliseconds since 1970 by the writer's clock |
 | 2 | step count, at least 1 |
 | … | the steps |
@@ -64,11 +64,16 @@ A reader SHALL fold a note's batches into its text by these rules, and the text 
 - Each attribute of each character is a register of its own, set by the newest style step on it, by Lamport, batch id and step index. An insert's style holds until a style step on that attribute.
 - A span reaches only the characters its batch inserted.
 - A run whose parent is not held stays unseen until it is.
-- A batch id met twice counts the first time only, in the store's order.
+- A batch whose id does not start with its writer's 8 bytes is malformed, so no writer can use another's batch id. Of one writer's batches under one id, the first in the store's order counts.
 
-A new step SHALL take a Lamport one above the greatest the writer has seen in the note.
+A new step SHALL take a Lamport one above the greatest the writer has seen in the note, or that greatest value itself where the layout holds none above it. Folding SHALL cost in proportion to the note's operations and characters, so spans laid over one another cost no more than one.
 
 **Example:** Alice writes "Hello world" in batch A with Lamport 1. Bob, having read it, inserts "brave " after the space, with Lamport 2, while Alice, before reading Bob's insert, makes "world" bold with Lamport 2. The space now has two children, Bob's "brave " and the rest of Alice's run, and Bob's is newer, so every reader shows "Hello brave world" with "world" in bold.
+
+#### Scenario: A batch under another member's id is not read
+
+- **WHEN** Alice writes "Hello" in a note, and Bob appends a batch of "Bye" under the id of her batch
+- **THEN** every reader still reads "Hello" and counts 1 malformed operation, and the notes capability refuses to write such a batch for Bob
 
 #### Scenario: The shared folds read alike in either order
 
@@ -84,6 +89,11 @@ A new step SHALL take a Lamport one above the greatest the writer has seen in th
 
 - **WHEN** a style step with Lamport 3 turns bold off "ab" and one with Lamport 2 turns it on, arriving in either order
 - **THEN** "ab" is not bold
+
+#### Scenario: Spans laid over one another cost no more than one
+
+- **WHEN** a note of 200,000 characters has two style steps of 10,000 spans each and a delete of 10,000 spans, every span covering nearly the whole text
+- **THEN** it folds to the text and styles one span of each would give, without taking 2,000,000,000 characters apart
 
 #### Scenario: Two members editing one note read the same text
 
@@ -118,6 +128,11 @@ A batch SHALL be due from 1,000 steps or 256 KiB on, whether or not the editor p
 - **WHEN** a writer makes "ab", plain, bold
 - **THEN** the batch holds one style step, bold on, and the text folds as bold "ab"
 
+#### Scenario: Typing after the greatest Lamport value takes it too
+
+- **WHEN** a writer types after reading a step whose Lamport is 18,446,744,073,709,551,615
+- **THEN** the new step takes that value, and typing goes on
+
 #### Scenario: A replacement deletes and inserts
 
 - **WHEN** a writer replaces the "a" of "cat" with "u"
@@ -133,9 +148,25 @@ A batch SHALL be due from 1,000 steps or 256 KiB on, whether or not the editor p
 - **WHEN** a note reads "Hello world" and the editor hands over "Hello brave new world", then "Help world"
 - **THEN** the first is one insert of "brave new " after the space, nothing deleted, and the note then folds as "Help world"
 
+### Requirement: A whole-text save writes only over the text it started from
+
+A save of a whole new text SHALL name the text the editor started from. Where the note's records no longer fold into that text, and do not already fold into the new one, the save SHALL write nothing and answer the note as it reads now, so the host can ask the member whether to write over it, merge, or keep both. Where the note folds into more bytes than the graph holds, the save SHALL write nothing, since no editor has seen all of it.
+
+**Example:** Alice's editor shows "Hello world". Bob's word arrives and the note reads "Hello brave world". Alice saves "Hello world!" from "Hello world": nothing is written, and her host shows her "Hello brave world". If she chooses to write over it, her host saves "Hello world!" from "Hello brave world", and Bob's word is deleted by that save.
+
+#### Scenario: A save over a changed note is refused
+
+- **WHEN** a note changes after an editor read it, and that editor saves a whole new text from what it read
+- **THEN** nothing is written, the save answers the note as it reads now, and a save from that text is taken
+
+#### Scenario: A note longer than the graph holds is not saved whole
+
+- **WHEN** a note folds into 262,145 bytes, and an editor saves a short text from the 262,144 bytes the graph shows
+- **THEN** nothing is written, and the note keeps its 262,145 bytes
+
 ### Requirement: Every note the pod holds is reflected into the graph
 
-Notes SHALL write every note the pod holds into notes' zone of the pod's partition of the graph: the note's document as one key, holding one node of the type the host names, with the note's title and its text as the fold reads it, its placer as its author, and the newest time of its header and batches. A key SHALL be written again when the note's batches or malformed operations have grown since it was written. A reader SHALL read notes from the graph alone. A note created or edited through notes SHALL be caught up before the call returns, so its writer reads it at once.
+Notes SHALL write every note the pod holds into notes' zone of the pod's partition of the graph: the note's document as one key, holding one node of the type the host names, with the note's title and its text as the fold reads it, its placer as its author, and the newest time of its header and batches. A key SHALL be written again when what is read of the note changed since it was written: its header, its batches or the count of its malformed operations. A key that no note the pod holds stands for SHALL be removed. A note's text in the graph SHALL be at most 262,144 bytes, whatever its records hold. A reader SHALL read notes from the graph alone. A note created or edited through notes SHALL be caught up before the call returns, so its writer reads it at once.
 
 **Example:** Alice creates the note "Vet" and writes "Monday 10:00" in it. Once the records reach Bob's phone and his notes catch up, Bob reads "Vet", "Monday 10:00", by Alice, from his own graph. He makes it "Monday 10:30", and Alice reads that from hers after her catch-up; the note is still Alice's.
 
@@ -143,3 +174,13 @@ Notes SHALL write every note the pod holds into notes' zone of the pod's partiti
 
 - **WHEN** Alice creates a note and writes in it, and Bob, a member of the pod with a graph of his own, lists his notes before and after his notes catch up, and then edits the note
 - **THEN** before, he lists none; after, he reads Alice's title and text; and Alice, after her catch-up, reads Bob's edit, with herself still the note's author
+
+#### Scenario: A note read with one operation in place of another is written again
+
+- **WHEN** the last batch of a note is read as a different batch, their number unchanged, and notes catch up
+- **THEN** the note reads by the new batch
+
+#### Scenario: A key no note stands for is removed
+
+- **WHEN** notes' zone holds a key of no note the pod holds, beside a note's, and notes catch up
+- **THEN** that key alone is removed

@@ -1,6 +1,6 @@
 # Graph data
 
-> Created by Claude, awaiting proofread.
+> Proofread by Max
 
 ## Overview
 

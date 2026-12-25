@@ -21,7 +21,7 @@ A pod's data is written as records into the pod's record store, and the record s
 
 Reading that data takes more than looking records up. A pod's screen (conceptually, if we talk about a graphic UI layout and design) shows one pod-tool's data a page at a time, newest first. A search in the app finds a word in the data of several pod-tools at once.
 
-That graph is derived from the records. Each device builds its own from the records it holds, so the same records give the same graph on every member's device, and a graph that is lost is built again from them. One graph on a device (per 1 person or 1 user) holds every pod its person is in. Both properties break if readers reach the graph database themselves. A reader that writes into the graph creates data no other device has and the next rebuild loses. And every reader depends on the database's schema and query language, so a change to either touches all of them.
+That graph is derived from the records. Each device builds its own from the records it holds, so the same records give the same graph on every member's device, and a graph that is lost is built again from them. One graph for each identity on a device holds every pod that identity is in. Both properties break if readers reach the graph database themselves. A reader that writes into the graph creates data no other device has and the next rebuild loses. And every reader depends on the database's schema and query language, so a change to either touches all of them.
 
 How do pods query pod data as a graph without reaching the graph itself?
 
@@ -65,7 +65,7 @@ The graph query engine is the only way to the graph database:
 * Good, because the graph database and its schema can change behind the engine with no reader changed.
 * Bad, because data reaches the graph shortly after it reaches the record store, not at once: an artifact one pod-tool produces is readable by another through the engine some milliseconds later, and a large backlog over a longer time. How a screen hides that delay, as with optimistic updates, is the UI's design, not the engine's.
 * Neutral, because a pod-tool's state is readable only as far as it is materialized through the engine's interface. Pod-tools offer no other way to read their state, so what a pod-tool keeps out of the graph no other reader reaches.
-* Bad, because this ADR doesn't handle concurrency. Data can be in the graph but not yet synced to Alice's other devices, and reads already wait minutes behind writes that hold the graph's lock. Both are open (More Information).
+* Bad, because this ADR doesn't handle concurrency. Data can be in the graph but not yet synced to Alice's other devices, and a read waits behind a write that holds the graph's lock. Both are open (More Information).
 
 ### Validation
 
@@ -108,7 +108,7 @@ Two pathways for a change to reach a screen both make sense. In the first, the s
 This ADR doesn't decide how the engine handles concurrent work, and the problems are already real:
 
 * **Data in the graph that hasn't synced yet.** A device can hold graph data whose records haven't reached the member's other devices. What a reader may assume about such data is open.
-* **Reads waiting behind writes.** The chat load test measured this. A write holds the graph's one write lock for its whole duration. The chat pod-tool rewrote the whole chat as one key on every send, so each write took longer as the chat grew, and every read waited behind it. At about 5,000 messages, reading the newest 50 took about 1.5 minutes. The same read with nothing writing took under 0.1 s. How the engine lets reads and writes run at the same time without that cost is open.
+* **Reads waiting behind writes.** The chat load test measured this. A write holds the graph's one write lock for its whole duration, and every read waits behind it. The chat load test measured this with a chat written as one key and rewritten whole on every send: at about 5,000 messages, reading the newest 50 took about 1.5 minutes, against under 0.1 s with nothing writing. With one key per message, each write stays small and the same read takes about 0.12 s at 10,000 messages on a PC. A pod-tool that writes much under one key brings the wait back. How the engine lets reads and writes run at the same time is open.
 
 ## DR-2: Every update reaches the graph from records that sync
 
@@ -227,6 +227,10 @@ Chosen option: "The engine knows each client and its grant, and applies the gran
 ### Validation
 
 The decision holds when a partition outside a client's grant contributes nothing to any of its reads, and a query naming such a partition fails with a permission error.
+
+A search by meaning is not yet held to grants: the vector index answers from every partition put into it. This is not built yet, and has to be before an assistant searches by meaning.
+
+* **Example:** Alice grants an assistant 5 of her 10 pods. A query of "Taxes", which is outside the grant, fails, while a search by meaning over one index of all 10 can return text from "Taxes".
 
 ### Pros and Cons of the Options
 

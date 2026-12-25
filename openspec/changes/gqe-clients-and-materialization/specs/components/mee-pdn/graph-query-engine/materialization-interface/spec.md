@@ -67,6 +67,43 @@ Every write SHALL name the partition it is in, and the engine SHALL give a parti
 - **WHEN** a client writes a node `n1` into the partitions `a` and `b` of one graph
 - **THEN** each partition reads its own `n1`, and removing the key of `n1` in `a` leaves `b`'s
 
+### Requirement: A client clears up after itself, and the engine collects no garbage
+
+The engine SHALL take nothing out of the graph by a rule of its own: a node SHALL stay until the client that wrote it takes it out, whatever other nodes still lead to it or are about it. A client SHALL take out what it wrote by writing a key again, by removing a key, or by clearing everything it wrote. Unregistering a client SHALL drop its registration and its materialization alone, and what it wrote SHALL stay until it is removed. Clearing and unregistering a client SHALL take out everything it and the kinds registered under it (`info:subjects` under `info`) wrote, in every partition, and drop their registrations and materializations, in one transaction; what other clients wrote SHALL stay, their relations and claims into its zones included. Removing a partition SHALL take out everything in it, every client's zone, and every client SHALL stay registered. The graph SHALL name the partitions it holds anything in, so the application finds those it no longer needs. Every removal is a call that a client or the application makes: a client that leaves calls the engine to say so, and the engine SHALL NOT find out by itself that a client has left.
+
+**Example:** Alice's app drops its medication pod-tool, the notes pod-tool takes out what it wrote one key at a time, and Alice leaves the pod "Travel".
+
+| who calls what | the graph |
+|---|---|
+| the app calls `clear_and_unregister("meds")` | holds no medication record in any partition; the notes stay, and so does the subject Ginger the notes pod-tool wrote |
+| the notes pod-tool removes each of its keys, then calls `unregister("notes")` | holds no note, and no registration of `notes` |
+| the app removes the partition of "Travel" | holds nothing of "Travel"; "Ginger" and every registration stay |
+
+#### Scenario: A client cleared and unregistered leaves nothing anywhere
+
+- **WHEN** `meds` has written into "Ginger" and "Travel", `notes` into "Ginger", `pets` the subjects of "Ginger", and `meds` is cleared and unregistered
+- **THEN** no medication record is read in either partition, the notes and the subjects are, the graph names "Ginger" alone, and a write from `meds` is refused
+
+#### Scenario: An unregistered client leaves what it did not remove
+
+- **WHEN** `notes` removes its keys and unregisters, and `meds` unregisters with its keys still written
+- **THEN** no note is read, the medication records are, and clearing `meds` takes them out
+
+#### Scenario: A subject stays until its client removes it
+
+- **WHEN** the only claim about Ginger is removed
+- **THEN** the subject Ginger is still found, with no claim about it, and it is gone once the client that wrote it removes its key
+
+#### Scenario: A removed partition leaves nothing
+
+- **WHEN** the graph holds "Ginger" and "Travel", and the partition of "Ginger" is removed
+- **THEN** the graph names "Travel" alone, "Ginger" holds no node or key, "Travel" reads as before, and `notes` writes into "Ginger" again with no new registration
+
+#### Scenario: Clearing a client takes out the kinds under it
+
+- **WHEN** `info`, `info:subjects` and `infobook` are registered and hold keys in "Ginger", and `info` is cleared and unregistered
+- **THEN** `info` and `info:subjects` hold no key and no registration, and `infobook` keeps both
+
 ## ADDED Requirements
 
 ### Requirement: A client registers its version before it writes
@@ -102,14 +139,19 @@ A client SHALL register with a graph before it writes to it, with its kind, its 
 
 ### Requirement: The engine calls the materializations registered for an event
 
-A client MAY register a materialization for event types. An event names its type and a partition. When events are delivered to the engine, it SHALL call every materialization registered for one of their types, once for each partition those events name that its client is granted, with those events and a `Client` of the materialization's kind. It SHALL call none for an event of a type nothing registered for. A materialization that fails SHALL NOT keep the others from being called, and its failure SHALL be returned to whoever delivered the events. Unregistering a client SHALL drop its materialization. The engine SHALL NOT know where an event comes from: a record store's adapter delivers one when records arrive, and a client delivers one after a write of its own.
+A client MAY register a materialization for event types. An event names its type and a partition. It is a notice to the engine that something changed, and is unrelated to a pod's membership events. When events are delivered to the engine, it SHALL call every materialization registered for one of their types, once for each partition those events name that its client is granted, with those events and a `Client` of the materialization's kind. It SHALL call none for an event of a type nothing registered for. A materialization that fails SHALL NOT keep the others from being called, and its failure SHALL be returned to whoever delivered the events. The engine SHALL run one materialization at a time for each client and partition: a call waits while an earlier one for the same client and partition runs, so an older read of the client's data never writes over a newer one. A call for another client or partition does not wait for it. A materialization SHALL NOT, while it runs, deliver an event that calls it again for the same partition, since that call would wait for the run it is inside. Unregistering a client SHALL drop its materialization. The engine SHALL NOT know where an event comes from: a record store's adapter delivers one when records arrive, and a client delivers one after a write of its own.
 
-**Example:** Bob's note reaches Alice's phone. The app delivers `records-changed` for the pod "Ginger", and the engine calls the materializations of notes, chat and Info for "Ginger".
+**Example:** Bob's note reaches Alice's phone. The app delivers `records-changed` for the pod "Ginger", and the engine calls the materializations of notes, chat and Info for "Ginger". A second delivery that comes while notes still materializes "Ginger" calls notes again once that run returns.
 
 #### Scenario: An event calls the materializations of its type
 
 - **WHEN** `notes` registers for `records-changed` and `notes-changed`, `chat` for `records-changed` and `chat-changed`, and `chat-changed` for "Ginger" is delivered
 - **THEN** chat's materialization is called for "Ginger" alone, and notes' is not
+
+#### Scenario: One client's runs of one partition do not overlap
+
+- **WHEN** `chat`'s materialization of "Ginger" is running and `records-changed` for "Ginger" is delivered again
+- **THEN** the second run starts after the first returns, while a run for "Travel" starts without waiting
 
 #### Scenario: One failure does not stop the others
 
