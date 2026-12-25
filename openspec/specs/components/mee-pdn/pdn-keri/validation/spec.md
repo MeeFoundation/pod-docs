@@ -176,24 +176,24 @@ A role statement SHALL list at most 32 devices and SHALL list no record key in 2
 - **WHEN** a rotation drops a device, and a later rotation lists that device's record key
 - **THEN** the crate refuses the later rotation, and a fold of the stored KEL refuses it too
 
-### Requirement: A device's keys are P-256 keys
-The inception's current key, and every current key of a rotation that exposes a digest whose role is a device, SHALL be a P-256 key under `1AAJ`. A device's record key is one by the role statement's form. The crate SHALL refuse an event that carries a device's key of another type. The rule reads a key's type: where the key is held is no part of an event.
+### Requirement: A device's keys are ML-DSA-65 keys
+The inception's current key, and every current key of a rotation that exposes a digest whose role is a device, SHALL be an ML-DSA-65 key (FIPS 204) under `2AAE`. A device's record key is one by the role statement's form. The crate SHALL refuse an event that carries a device's key of another type. The rule reads a key's type: where the key is held is no part of an event.
 
 **Example:** rotation 2 of Alice's KEL, signed by her phone and her laptop.
 
 | the keys | outcome |
 |---|---|
-| phone key 2 and laptop key 1, both P-256 | accepted |
-| laptop key 1 an Ed25519 key, committed by its digest in rotation 1 | refused: a device's key of another type |
+| phone key 2 and laptop key 1, both ML-DSA-65 | accepted |
+| laptop key 1 a P-256 key, committed by its digest in rotation 1 | refused: a device's key of another type |
 | the paper's key an Ed25519 key, in a recovery rotation | accepted: the rule names devices |
-| the inception's current key an Ed25519 key | refused: a device's key of another type |
+| the inception's current key a P-256 key | refused: a device's key of another type |
 
-#### Scenario: An Ed25519 inception key is refused
-- **WHEN** an inception lists an Ed25519 key as its one current key, signed by that key
-- **THEN** the crate refuses it, where the same inception under a P-256 key is accepted
+#### Scenario: A P-256 inception key is refused
+- **WHEN** an inception lists a P-256 key as its one current key, signed by that key
+- **THEN** the crate refuses it, where the same inception under an ML-DSA-65 key is accepted
 
-#### Scenario: An Ed25519 key in a device's slot is refused
-- **WHEN** a rotation's signer exposes a device's digest with an Ed25519 key that matches the digest
+#### Scenario: A P-256 key in a device's slot is refused
+- **WHEN** a rotation's signer exposes a device's digest with a P-256 key that matches the digest
 - **THEN** the crate refuses the rotation, where `kerita` accepts it
 
 #### Scenario: An Ed25519 recovery key is accepted
@@ -236,28 +236,28 @@ The witness list an establishment event sets SHALL hold at least 3 witnesses, ea
 - **WHEN** a rotation adds a witness whose prefix is under `D`
 - **THEN** the crate refuses it, where `kerita` accepts it
 
-### Requirement: A KEL with its role statements stays within 1,048,576 bytes
-The texts of a KEL's events, as their signatures cover them, and the texts of the role statements those events anchor SHALL sum to at most 1,048,576 bytes. Signatures and [receipts](../../../../architecture/language/receipt.md) SHALL stay outside the sum. The crate SHALL refuse the event that takes the sum past the limit, and the answer SHALL be the same whichever signatures and receipts the event's message carries.
+### Requirement: A KEL with its role statements stays within 67,108,864 bytes
+The texts of a KEL's events, as their signatures cover them, and the texts of the role statements those events anchor SHALL sum to at most 67,108,864 bytes. Signatures and [receipts](../../../../architecture/language/receipt.md) SHALL stay outside the sum. The crate SHALL refuse the event that takes the sum past the limit, and the answer SHALL be the same whichever signatures and receipts the event's message carries. Folding a KEL SHALL take time near linear in its length, whatever its events list, since any peer may send one at the limit.
 
-**Example:** a rotation of 436 bytes with a role statement of 168 bytes, 604 in sum, after KELs of 2 lengths.
+**Example:** a rotation of 5,608 bytes with a role statement of 5,288 bytes, 10,896 in sum, after KELs of 2 lengths.
 
 | the KEL before it | the rotation's message | the sum | outcome |
 |---|---|---|---|
-| 1,047,972 bytes | with 2 receipts | 1,048,576 | accepted |
-| 1,047,972 bytes | with 3 receipts | 1,048,576 | accepted: receipts are outside the sum |
-| 1,047,976 bytes | with 2 receipts | 1,048,580 | refused: over the size limit |
+| 67,097,968 bytes | with 2 receipts | 67,108,864 | accepted |
+| 67,097,968 bytes | with 3 receipts | 67,108,864 | accepted: receipts are outside the sum |
+| 67,097,972 bytes | with 2 receipts | 67,108,868 | refused: over the size limit |
 
 #### Scenario: A KEL at the limit is accepted
-- **WHEN** a rotation brings the sum to exactly 1,048,576 bytes
+- **WHEN** a rotation brings the sum to exactly 67,108,864 bytes
 - **THEN** the crate does not refuse it under this rule
 
 #### Scenario: A KEL past the limit is refused
-- **WHEN** a rotation takes the sum past 1,048,576 bytes
-- **THEN** the crate refuses it, and it accepts the rotations before it
+- **WHEN** a rotation takes the sum past 67,108,864 bytes
+- **THEN** the crate refuses it, as it validates the rotation and as it drafts one
 
 #### Scenario: Receipts do not move the sum
-- **WHEN** the rotation at the limit is given once with 2 receipts and once with 3
-- **THEN** the crate answers the same both times
+- **WHEN** one rotation is given once with 2 receipts and once with 3
+- **THEN** the sum after it is the same both times
 
 ### Requirement: A rotation needs receipts from a majority of the previous witnesses
 A rotation SHALL be accepted only once the witnesses whose receipts it carries include a majority of the witnesses the previous establishment event lists, beside the receipts `kerita` counts against the list the rotation sets. A witness SHALL count by an indexed signature that verifies into the list the rotation sets, or by a receipt couple attached to the rotation whose AID one of the 2 lists holds and whose signature verifies under that AID; it SHALL count once, whichever forms its receipt comes in. A couple under an AID that neither list holds SHALL count for nothing and SHALL not be verified. A rotation short of that majority SHALL get the verdict that it waits for receipts of the previous witnesses. An inception has no previous list.
