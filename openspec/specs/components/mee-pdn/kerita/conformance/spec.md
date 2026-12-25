@@ -7,14 +7,14 @@ How kerita and [kerita-cesr](../../kerita-cesr/crate/spec.md) are held to keripy
 ## Requirements
 
 ### Requirement: The oracle is keripy at one pinned commit, run in a container
-The oracle SHALL be keripy at one commit of its main line, named in one file of the crate, and SHALL run only inside a container image built from that commit, on a base image named by its digest, with the Python packages keripy's install resolves to frozen in one file beside the pin, so that the oracle moves only with the pin. What the oracle produces SHALL be committed as the crate's corpus, so that an ordinary `just test` runs the corpus without Python, a network or a container. A keripy test the oracle harvests that fails SHALL be named in the corpus, since what it built is missing from it, and the corpus check SHALL fail while one is named. The oracle SHALL record every event a keripy validator is given, through keripy's `Kevery` or through a `Kever` a test drives itself, and a keripy test file the corpus takes KELs from that yields none SHALL fail the regeneration.
+The oracle SHALL be keripy at one commit of its main line, named in one file of the crate, and SHALL run only inside a container image built from that commit, on a base image named by its digest, with the Python packages keripy's install resolves to frozen in one file beside the pin, so that the oracle moves only with the pin. What the oracle produces SHALL be committed as the crate's corpus, so that an ordinary `just test` runs the corpus without Python, a network or a container. keripy signs P-256 and ML-DSA with a random nonce, so the oracle SHALL sign in their deterministic variants, RFC 6979 and FIPS 204, for a regeneration to write the same bytes. A keripy test the oracle harvests that fails SHALL be named in the corpus, since what it built is missing from it, and the corpus check SHALL fail while one is named. The oracle SHALL record every event a keripy validator is given, through keripy's `Kevery` or through a `Kever` a test drives itself, and a keripy test file the corpus takes KELs from that yields none SHALL fail the regeneration.
 
 **Example:** where the oracle's pieces live and who reads them.
 
 | file | holds | read by |
 |---|---|---|
-| `crates/kerita/oracle/KERIPY_PIN` | one commit, such as `94f5423a32e907f3837e49d35758fe7acb0cb1d1` | the image build |
-| `crates/kerita/oracle/constraints.txt` | the Python packages keripy's install resolves to at that commit, such as `pytest==9.1.1` | the image build |
+| `crates/kerita/oracle/KERIPY_PIN` | one commit, such as `0b5c5b95c548007487a373ccf484b729fb8b8fa3` | the image build |
+| `crates/kerita/oracle/constraints.txt` | the Python packages keripy's install resolves to at that commit, such as `pytest==9.2.0` | the image build |
 | `crates/kerita/oracle/` | the image's definition and the generators that import keripy | the image |
 | `crates/kerita/tests/corpus/` | the vectors of events, messages, KELs and streams, kerita's KELs and the fuzz inputs | `just test` |
 | `crates/kerita-cesr/tests/corpus/` | the vectors of primitives, indexed signatures and count codes, keripy's and those of `cesr-rs` | `just test` |
@@ -42,8 +42,8 @@ Every vector of the corpus SHALL name where it came from — a keripy test copie
 
 | source | input begins with | keripy's outcome | the crate's expected outcome |
 |---|---|---|---|
-| keripy `94f5423a…`, `tests/core/test_serdering.py`, `test_keri_native_dumps_loads`, copied | `-FAu0OKERICAACAAXicp…` | read, SAID `ENcf5ii15MsVCx7wxKi4muIodYJULhkOaEbvbz4cF3d4`, 188 bytes | the same |
-| keripy `94f5423a…`, `tests/core/test_weighted_threshold.py`, `test_weighted`, replayed in KERI 2.00 | an inception under `[["1/2","1/2","1/2"],["1","1"]]` | accepted | the same |
+| keripy `0b5c5b95…`, `tests/core/test_serdering.py`, `test_keri_native_dumps_loads`, copied | `-FAu0OKERICAACAAXicp…` | read, SAID `ENcf5ii15MsVCx7wxKi4muIodYJULhkOaEbvbz4cF3d4`, 188 bytes | the same |
+| keripy `0b5c5b95…`, `tests/core/test_weighted_threshold.py`, `test_weighted`, replayed in KERI 2.00 | an inception under `[["1/2","1/2","1/2"],["1","1"]]` | accepted | the same |
 
 #### Scenario: A vector without a source fails the corpus check
 - **WHEN** a vector of the corpus names no source or no keripy commit
@@ -58,7 +58,7 @@ Every vector of the corpus SHALL name where it came from — a keripy test copie
 - **THEN** its vector holds keripy's refusal, and the crate refuses it
 
 ### Requirement: The crate and keripy agree in both directions
-For every [KEL](../../../../architecture/language/kel.md) of the corpus that keripy produced, the crate SHALL reach the [key state](../../../../architecture/language/key-state.md) keripy reached, and SHALL refuse every event keripy refused; an event keripy refuses as it reads it, before any key state, the crate SHALL refuse as it reads it too. For every KEL the crate's own tests produce, keripy SHALL reach the key state the crate reached, and SHALL refuse every event the crate refused. The corpus SHALL hold, in both directions, KELs on P-256 keys for what the [key-state](../key-state/spec.md) spec names: an establishment-only KEL whose rotation commits to other weights than its current keys carry, a partial rotation under weighted thresholds whose signatures carry 2 different indices, a digest seal in every establishment event, a change of [witness](../../../../architecture/language/witness.md)es whose cut witness's receipt is a couple, and a delegated inception that an establishment-only delegator approves with a rotation by a [key event seal](../../../../architecture/language/key-event-seal.md). It SHALL hold as well, for each rule of the key state that refuses an event, a KEL of the crate's holding an event the rule refuses beside one keripy accepts. One rule of keripy's stays outside the comparison: keripy holds apart an event of a validator's own, witnessed or delegated [AID](../../../../architecture/language/aid.md) that arrives from another source (`MisfitEventSourceError`), a rule the key-state spec gives the caller; the KELs resting on it, from keripy's `test_misfit_escrow` and `test_misfit_escrow_delegated`, are held apart, and none of their steps is compared. A deviation of the crate's from keripy SHALL be listed in its vector with its reason, and the check SHALL match keripy up to the deviating step, SHALL assert there the crate's answer and keripy's, and SHALL fail when the replay never reaches that step. Four are listed. The crate does not implement superseding recovery, so it answers a rotation of keripy's that supersedes accepted events as likely duplicitous. It takes a delegated event's approval from the seal in its delegator's KEL and never reads a seal source couple, since the KERI specification makes that seal the approval and a source couple a reference to it. It counts a listed witness's receipt couple attached to the event toward the witness threshold, since the KERI specification makes a non-transferable witness's couple its receipt. And it counts a key or a witness once toward a threshold, however many codes its signature comes under, since a threshold counts the keys and the witnesses that sign.
+For every [KEL](../../../../architecture/language/kel.md) of the corpus that keripy produced, the crate SHALL reach the [key state](../../../../architecture/language/key-state.md) keripy reached, and SHALL refuse every event keripy refused; an event keripy refuses as it reads it, before any key state, the crate SHALL refuse as it reads it too. For every KEL the crate's own tests produce, keripy SHALL reach the key state the crate reached, and SHALL refuse every event the crate refused. The corpus SHALL hold, in both directions, KELs on P-256 keys for what the [key-state](../key-state/spec.md) spec names: an establishment-only KEL whose rotation commits to other weights than its current keys carry, a partial rotation under weighted thresholds whose signatures carry 2 different indices, a digest seal in every establishment event, a change of [witness](../../../../architecture/language/witness.md)es whose cut witness's receipt is a couple, and a delegated inception that an establishment-only delegator approves with a rotation by a [key event seal](../../../../architecture/language/key-event-seal.md). It SHALL hold, in both directions, a KEL that moves from a P-256 key to ML-DSA-65 keys, whose signatures carry 2 different indices or an index into the current list alone, and whose rotation is refused under a key it does not list. It SHALL hold as well, for each rule of the key state that refuses an event, a KEL of the crate's holding an event the rule refuses beside one keripy accepts. One rule of keripy's stays outside the comparison: keripy holds apart an event of a validator's own, witnessed or delegated [AID](../../../../architecture/language/aid.md) that arrives from another source (`MisfitEventSourceError`), a rule the key-state spec gives the caller; the KELs resting on it, from keripy's `test_misfit_escrow` and `test_misfit_escrow_delegated`, are held apart, and none of their steps is compared. A deviation of the crate's from keripy SHALL be listed in its vector with its reason, and the check SHALL match keripy up to the deviating step, SHALL assert there the crate's answer and keripy's, and SHALL fail when the replay never reaches that step. Four are listed. The crate does not implement superseding recovery, so it answers a rotation of keripy's that supersedes accepted events as likely duplicitous. It takes a delegated event's approval from the seal in its delegator's KEL and never reads a seal source couple, since the KERI specification makes that seal the approval and a source couple a reference to it. It counts a listed witness's receipt couple attached to the event toward the witness threshold, since the KERI specification makes a non-transferable witness's couple its receipt. And it counts a key or a witness once toward a threshold, however many codes its signature comes under, since a threshold counts the keys and the witnesses that sign.
 
 **Example:** one KEL in each direction.
 
@@ -67,6 +67,7 @@ For every [KEL](../../../../architecture/language/kel.md) of the corpus that ker
 | keripy's partial rotation test, replayed in KERI 2.00 | keripy | the crate | current keys, next-key digests, thresholds, witness list, sequence number |
 | an establishment-only identity: inception by one key, rotation 1 by that key alone committing to weights of 1/2, rotation 2 by 2 keys each under 2 indices, rotation 3 changing its witnesses | the crate | keripy, in the oracle's image | the same |
 | an inception under another key's basic prefix, then the inception of that key | the crate | keripy, in the oracle's image | the first refused, the second accepted |
+| an inception by a P-256 key, rotation 1 to an ML-DSA-65 key, given once with a signature of a key it does not list and once with its own | the crate | keripy, in the oracle's image | the first refused, the second accepted |
 
 **Example:** the deviations listed, by the marker that follows the deviating step in a vector's reason, as `step 7: superseding recovery`.
 
@@ -111,8 +112,8 @@ A nightly job SHALL regenerate the corpus from the pinned keripy and SHALL run t
 
 | night | pin | keripy's main line | the job |
 |---|---|---|---|
-| 1 | `94f5423a…` | at `94f5423a…` | passes |
-| 2 | `94f5423a…` | moved on | passes: the pin holds the oracle |
+| 1 | `0b5c5b95…` | at `0b5c5b95…` | passes |
+| 2 | `0b5c5b95…` | moved on | passes: the pin holds the oracle |
 | 3 | moved to a later commit, without the corpus regenerated | | fails: the regenerated corpus differs from the committed one |
 
 #### Scenario: A drifted corpus fails the nightly job
@@ -166,7 +167,7 @@ When the crate's bytes for a vector differ from keripy's, the failure SHALL name
 **Example:** the crate writes the inception of `test_keri_native_dumps_loads` with a wrong current threshold.
 
 ```
-corpus case keripy 94f5423a… tests/core/test_serdering.py::test_keri_native_dumps_loads
+corpus case keripy 0b5c5b95… tests/core/test_serdering.py::test_keri_native_dumps_loads
 first difference: kt
   keripy:  MAAB   kt = 1
   crate:   MAAC   kt = 2

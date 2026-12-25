@@ -25,13 +25,13 @@ How deep kerita-cesr reaches into the [CESR specification](https://trustoverip.g
 | 9.6 Compact fixed-size codes | ✅ |  |
 | 9.7 Code table selectors | ✅ |  |
 | 10.1.1 Small fixed-length raw-size tables | ✅ |  |
-| 10.1.2 Large fixed-length raw-size tables | ◐ | selector `1` only; the spec assigns no `2` or `3` code |
+| 10.1.2 Large fixed-length raw-size tables | ◐ | selectors `1` and `2`; the spec assigns no `2` or `3` code |
 | 10.2.1 Small variable-length raw-size tables | ✅ |  |
 | 10.2.2 Large Variable-length Raw-size Tables | ✅ |  |
 | 10.3 Count Code tables | ✅ |  |
 | 10.4 Protocol genus/version table | ◐ | read only; kerita reads it before a message, 2.00 only |
 | 10.5 OpCode tables | n/a | no op code is defined; `_` stays reserved |
-| 10.7.1 Indexed codes | ◐ | one-letter and `2` selectors, not `0` or `3` |
+| 10.7.1 Indexed codes | ✅ | selectors `0` and `3` for ML-DSA-65 alone |
 | 11.3.1 Universal Code table genus/version codes | ◐ | read, never written |
 | 11.3.2 Universal Code table genus/version codes that allow genus/version override | ◐ | `-B` and `-C` as count codes; no override |
 | 11.3.3 Universal Code table genus/version codes that do not allow genus/version override | ◐ | `-F` and `-J` |
@@ -79,6 +79,7 @@ What kerita-cesr does that no section of the CESR specification defines:
 
 - a code outside the subset is answered as unsupported, apart from malformed;
 - the P-256 indexed signatures `E`, `F`, `2E` and `2F`, which section 11.4.3 lacks, are read and written as keripy reads and writes them;
+- the ML-DSA-65 key `2AAE`, plain signature `1AAV` and indexed signatures `0G`, `0H`, `3G` and `3H`, which sections 11.4.2 and 11.4.3 lack, are read and written as keripy reads and writes them, and the signatures verified as FIPS 204 defines, pure and with an empty context;
 - non-zero pad bits and lead bytes are refused;
 - a primitive carrying Base64 padding `=` is refused;
 - a P-256 signature verifies with either S value;
@@ -95,7 +96,7 @@ The crate SHALL be a member of the workspace at `crates/kerita-cesr`, named `ker
 
 | dependency | in the product build |
 |---|---|
-| `p256` 0.14, `ed25519-dalek` 3, `blake3` | yes |
+| `p256` 0.14, `ed25519-dalek` 3, `ml-dsa` 0.1, `blake3` | yes |
 | `kerita`, `pdn-types` | no |
 | `tokio`, `getrandom`, `chrono` | no |
 
@@ -120,7 +121,7 @@ The crate SHALL be licensed Apache-2.0 and SHALL carry a `LICENSE` file. Its `NO
 | file | holds |
 |---|---|
 | `NOTICE` | `cesr-rs`, Joel DSouza, MIT OR Apache-2.0: CESR primitives and corpus vectors; keripy, WebOfTrust, Apache-2.0: test cases |
-| `UPSTREAM.md` | the `cesr-rs` commit taken, `3a02703ab892325b149bf4a477c5209191f12386`; the move to `p256` 0.14 and `ed25519-dalek` 3; the refusal of non-zero pad bits |
+| `UPSTREAM.md` | the `cesr-rs` commit taken, `3a02703ab892325b149bf4a477c5209191f12386`; the move to `p256` 0.14 and `ed25519-dalek` 3; the ML-DSA-65 codes; the refusal of non-zero pad bits |
 
 #### Scenario: The notice names both sources
 - **WHEN** the crate's `NOTICE` is read

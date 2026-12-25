@@ -9,12 +9,14 @@ The CESR 2.00 primitives `kerita-cesr` reads and writes, in the text domain: key
 ### Requirement: A primitive of the subset reads as keripy reads it
 The crate SHALL read a primitive or an indexed signature whose code is in the subset to the code, value and indices keripy reads it to, and SHALL write it back to its own text. It SHALL refuse as unsupported a primitive whose code keripy reads but the subset does not hold, and SHALL refuse a primitive keripy refuses, its refusal kept apart from unsupported.
 
-**Example:** 4 primitives of the corpus.
+**Example:** 6 primitives of the corpus.
 
 | input | keripy | the crate |
 |---|---|---|
 | `1AAJAzab-oRBywLYIpK1zNIuih22BsBe0MgOEeNssEbQO86B` | P-256 key, code `1AAJ` | the same, written back as the same 48 characters |
 | `2EAAACB43Hl4…` | P-256 signature, index 0, ondex 2 | the same |
+| `2AAEALjy9oZv34oY…` | ML-DSA-65 key, code `2AAE` | the same, written back as the same 2,608 characters |
+| `3GAABAAAdXpiIexC…` | ML-DSA-65 signature, index 1, ondex 0 | the same, written back as the same 4,420 characters |
 | `1AABAg299p5IMvuw71HW…` | secp256k1 key, code `1AAB` | refused as unsupported |
 | `AA_Z0jw5JCQwn2v7…` | refused: its pad bits are not zero | refused |
 
@@ -50,7 +52,7 @@ The crate SHALL read a count code of the subset, in its small form or its big on
 - **THEN** the crate reads CESR 2.00 or CESR 1.00 respectively, and takes the code's 8 characters
 
 ### Requirement: A signature verifies under a key of its own algorithm
-A signature SHALL verify only under a key whose algorithm is the signature's, over the exact bytes it signed. A P-256 signature SHALL verify with either of its S values, as keripy verifies it.
+A signature SHALL verify only under a key whose algorithm is the signature's, over the exact bytes it signed. A P-256 signature SHALL verify with either of its S values, as keripy verifies it. An ML-DSA-65 signature SHALL verify as FIPS 204 defines it for pure ML-DSA with an empty context, in its plain and its indexed form.
 
 **Example:** one Ed25519 signature over the bytes `event`.
 
@@ -67,3 +69,7 @@ A signature SHALL verify only under a key whose algorithm is the signature's, ov
 #### Scenario: A P-256 signature verifies with either S value
 - **WHEN** a P-256 signature is checked with its high S value in place of its low one
 - **THEN** it verifies
+
+#### Scenario: An ML-DSA-65 signature verifies under its own key alone
+- **WHEN** an ML-DSA-65 signature, plain or indexed, is checked under its own key over the bytes it signed, then over other bytes and under another ML-DSA-65 key
+- **THEN** it verifies the first time alone

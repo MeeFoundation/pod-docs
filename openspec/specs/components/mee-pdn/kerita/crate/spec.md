@@ -52,7 +52,7 @@ How deep kerita reaches into the [KERI specification](https://trustoverip.github
 | 10.6 General Pre-rotation | ✅ | partial and augmented rotation |
 | 10.6.1 Reserve Rotation | ✅ |  |
 | 10.6.2 Custodial Rotation | ✅ |  |
-| 10.6.3 Surprise Quantum Attack Recovery (SQAR) | ◐ | zero weights work; no post-quantum key type |
+| 10.6.3 Surprise Quantum Attack Recovery (SQAR) | ◐ | zero weights work; ML-DSA-65 alone among the post-quantum key types |
 | 10.7 Cooperative Delegation | ✅ | the delegator's events come from the caller |
 | 11.2.1 Verifier | ✅ |  |
 | 11.2.2 Validator | ✅ |  |
@@ -106,7 +106,7 @@ The crate SHALL be a member of the workspace at `crates/kerita`, named `kerita`,
 
 | dependency | in the product build |
 |---|---|
-| `kerita-cesr`, `blake3`, and through kerita-cesr `p256` 0.14 and `ed25519-dalek` 3 | yes |
+| `kerita-cesr`, `blake3`, and through kerita-cesr `p256` 0.14, `ed25519-dalek` 3 and `ml-dsa` 0.1 | yes |
 | `pdn-types`, `data-layer`, `pdn-node`, `pdn-keri` | no |
 | `tokio`, `iroh`, `redb` | no |
 
