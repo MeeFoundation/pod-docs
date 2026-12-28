@@ -7,8 +7,8 @@ The Assistant's ADRs describe the product as it is meant to be ([ADR-0025](../..
 | subject | the decision | the first implementation |
 |---|---|---|
 | undo | every change can be undone (ADR-0025, DR-5) | no undo: a wrong change the user confirmed is repaired by hand |
-| suggestions | the Assistant may prepare them and keeps the answers (ADR-0025, DR-5 and DR-7) | none |
-| sensitive values | not disclosed to third parties (ADR-0025, DR-6) | leaves marked values out of what is sent to inference; masking and anonymizing are not tested |
+| suggestions | the Assistant may prepare them and keeps the answers (ADR-0025, DR-5 and DR-8) | none |
+| sensitive values | not disclosed to third parties (ADR-0025, DR-7) | leaves marked values out of what is sent to inference; masking and anonymizing are not tested |
 | pod chats | reads them and does not post (ADR-0025, DR-4) | pod chats are not in the first MVP, so it reads none |
 | signing and confirming | drafts wait for the user's approval (ADR-0025, DR-5) | has to be able to do both; how the user goes through it is refined afterwards |
 | query API | the same as the pod-tools use (ADR-0025, DR-4) | starts with it; an API of the Assistant's own is to be tried as an experiment |
