@@ -83,7 +83,7 @@ The decision holds when no code in pod-engine outside a pod-tool writes a data r
 
 ### Open Questions
 
-* **Where private records live.** Whether they go in a pod of one member, in the store of the member's own identity data, or in a new store is open. So is whether pod-tools share one space for private data or each keeps its own; one shared space is the working hypothesis. Vectors from different models can't be searched together, so a new model is a new major version (DR-4) and the old vectors are removed.
+* **Where private records live.** Whether they go in a pod of one member, in the store of the member's own identity data, or in a new store is open. So is whether pod-tools share one space for private data or each keeps its own; one shared space is the working hypothesis. Vectors from different models can't be searched together, so with a new model the old vectors are removed and computed again from the data.
 
 ## DR-2: Pod-tools write, replace and remove their own graph data, and write it again from the records when it is lost
 
@@ -346,7 +346,8 @@ How do versions of a pod-tool share a pod, and how does a pod-tool know which ve
 Chosen option: "Every data record names the version that wrote it", because it lets versions work side by side and makes an incompatibility visible instead of guessed.
 
 * **Every data record names the version of the pod-tool that wrote it.** The data access layer records it (ADR-0022). Today's formats name only a format version, such as `info/1`, the chat header's version 1 and the note format's version 2.
-* **Versions follow semantic versioning.** Within one major version, a newer version reads everything an older one wrote, and an older one marks what it can't read. A change after which a newer version no longer reads older data is a new major version, such as new embeddings from a different model. A new kind of operation gets a new format version, so an older version can tell that it is newer rather than broken.
+* **Versions follow semantic versioning.** A change to the kinds, keys or node names that other pod-tools refer to is a new major version. A new kind of operation gets a new format version, so an older version can tell that it is newer rather than broken, and marks what it can't read.
+* **A pod-tool is asked to read all its older formats.** As a good practice, its developer keeps each version able to read every format that an earlier version wrote, across major versions too. Nothing in pod-engine checks or enforces this.
 * **A pod-tool declares which versions of another's data it reads:** whole major versions, with the option to leave out a version that broke compatibility by mistake.
 * **A newer record is not dropped silently.** What a pod-tool does with a record from a newer version is its developer's choice. It can show what it can, such as the text with a note that a newer version wrote it, or tell the member that there is content to update for.
 * **A change that needs a new version gets one.** The engine can't check this, so review does.
@@ -359,10 +360,11 @@ Chosen option: "Every data record names the version that wrote it", because it l
 * Good, because what a version can't read is visible to the member.
 * Bad, because every pod-tool has to handle records from newer versions.
 * Bad, because the version number is only as good as the discipline that bumps it.
+* Bad, because a developer who stops reading an older format hides that data from members, and nothing prevents it.
 
 ### Validation
 
-The decision holds when two members on different versions of a pod-tool both see every message the other writes, the older one marking what it can't show, and a pod-tool reads no data from a version it didn't declare.
+The decision holds when two members on different versions of a pod-tool keep working in one pod, the older one marking what it can't show, and a pod-tool reads no data from a version it didn't declare.
 
 ### Pros and Cons of the Options
 
