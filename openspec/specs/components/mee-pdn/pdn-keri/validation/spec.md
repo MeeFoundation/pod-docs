@@ -7,7 +7,7 @@ The rules [ADR-0017](../../../../architecture/adr/0017-keri-identity-layer.md) s
 ## Requirements
 
 ### Requirement: An identity state is a fold of the KEL with its role statements
-The crate SHALL fold a KEL, given as its establishments in order, into an identity state: the [key state](../../../../architecture/language/key-state.md) `kerita` reaches after the latest accepted event, that event's [role statement](../../../../architecture/language/role-statement.md), the [record keys](../../../../architecture/language/record-key.md) that rotations dropped, and the bytes the size limit has counted. Given a state and the establishment that follows it, or no state and an inception, the crate SHALL answer with the next state or with a verdict. A verdict SHALL be one of `kerita`'s, passed on unchanged, or one of 2 of the crate's: the event waits for receipts of the previous witnesses, or the event is refused under a rule, which the verdict names.
+The crate SHALL fold a KEL, given as its establishments in order, into an identity state: the [key state](../../../../architecture/language/key-state.md) `kerita` reaches after the latest accepted event, that event's [role statement](../../../../architecture/language/role-statement.md), the [record keys](../../../../architecture/language/record-key.md) that rotations dropped, the accepted events' SAIDs, and the bytes the size limit has counted. The crate SHALL need nothing else of the accepted events, so that a node folds a KEL holding one establishment of it in memory at a time. Given a state and the establishment that follows it, or no state and an inception, the crate SHALL answer with the next state or with a verdict, and beside a verdict SHALL hand back the state it was given, unchanged. A fold SHALL go on from any state it is given; the first establishment that is refused or waits SHALL stop it, and the crate SHALL hand back the state it reached beside that verdict. A verdict SHALL be one of `kerita`'s, passed on unchanged, or one of 2 of the crate's: the event waits for receipts of the previous witnesses, or the event is refused under a rule, which the verdict names.
 
 **Example:** Alice's KEL of an inception and 2 rotations, given to Bob's phone one event at a time, then again after a restart.
 
@@ -18,10 +18,20 @@ The crate SHALL fold a KEL, given as its establishments in order, into an identi
 | rotation 1, the state at 0 | the state at 1 |
 | rotation 2, the state at 1 | the state at 2 |
 | the 3 establishments as stored, folded from the start | the same state at 2 |
+| the 3 as stored, rotation 2 without its receipts | the state at 1, and the verdict that rotation 2 waits for receipts |
+| rotation 2 with its receipts, folded on from that state | the state at 2 |
 
 #### Scenario: A stored KEL folds to the state it was accepted into
 - **WHEN** the establishments of a KEL, each accepted in turn, are folded again from the first
 - **THEN** the fold reaches the same identity state
+
+#### Scenario: A fold goes on from the state it stopped at
+- **WHEN** a KEL is folded whose latest rotation still waits for receipts, and that rotation is folded on from the state handed back once its receipts are in
+- **THEN** the first fold hands back the state before that rotation with the verdict that it waits, and the second reaches the state the whole KEL folds to
+
+#### Scenario: A refused establishment leaves the state as it was
+- **WHEN** an establishment that breaks a rule is given with a state
+- **THEN** the crate hands back that state, unchanged, beside the refusal
 
 #### Scenario: A verdict of kerita is passed on
 - **WHEN** a rotation is given before the rotation it follows
@@ -376,7 +386,7 @@ A rotation that replaces T3 alone with T4 needs no couple: T1's and T2's indexed
 - **THEN** the crate answers that it waits for receipts of the previous witnesses
 
 ### Requirement: The rules before receipts are answered apart, and a broken rule is refused before any wait
-The crate SHALL answer 2 questions about an establishment. The first SHALL apply every rule of this spec and of the role statement's that reads no receipt, and SHALL answer with the identity state the event reaches once receipted; a witness asks it before it receipts an event. The second SHALL apply the receipt rules too. Under either, an event that breaks a rule SHALL be refused whatever receipts it lacks, so that no caller keeps it waiting.
+The crate SHALL answer 2 questions about an establishment. The first SHALL apply every rule of this spec and of the role statement's that reads no receipt, and SHALL answer with the key state the event reaches once receipted; a witness asks it before it receipts an event. The second SHALL apply the receipt rules too. Under either, an event that breaks a rule SHALL be refused whatever receipts it lacks, so that no caller keeps it waiting.
 
 The crate SHALL ask `kerita` first for the event's place in the KEL, and pass on its verdict when the event does not follow the state it is given with. It SHALL then apply every rule that reads no signature, which is every rule but the one on the weight a rotation's signer was committed at, and only then have the signatures verified. An event that breaks one of those rules SHALL be refused whatever signatures it lacks, and its refusal costs no signature check, however many keys, witnesses and signatures it lists.
 
@@ -384,7 +394,7 @@ The crate SHALL ask `kerita` first for the event's place in the KEL, and pass on
 
 | rotation 2 | the rules before receipts | every rule |
 |---|---|---|
-| links a tablet | Alice's identity state at 2 | `kerita`'s verdict: waits for receipts |
+| links a tablet | Alice's key state at 2 | `kerita`'s verdict: waits for receipts |
 | the same, with the paper committed at 1/2 | refused: a weight other than its role's | refused: a weight other than its role's |
 | the same, signed by the phone alone | `kerita`'s verdict: waits for signatures | `kerita`'s verdict: waits for signatures |
 | the paper committed at 1/2, signed by nobody | refused: a weight other than its role's | refused: a weight other than its role's |
@@ -392,7 +402,7 @@ The crate SHALL ask `kerita` first for the event's place in the KEL, and pass on
 
 #### Scenario: A witness is answered without receipts
 - **WHEN** a rotation that passes every rule is given with no receipt, under the rules before receipts
-- **THEN** the crate answers with the identity state the rotation reaches
+- **THEN** the crate answers with the key state the rotation reaches
 
 #### Scenario: A rule-breaking rotation without receipts is refused, not held
 - **WHEN** a rotation that lowers the paper's weight is given with no receipt, under every rule

@@ -21,7 +21,7 @@ The crate SHALL draft an identity's inception from the first device's key, the d
 
 #### Scenario: A drafted inception passes the rules before receipts
 - **WHEN** the crate drafts an inception for a device with a paper sheet and 3 witnesses, and the device's signature is attached
-- **THEN** the rules before receipts answer with the identity state at 0
+- **THEN** the rules before receipts answer with the key state at 0
 
 #### Scenario: An inception with 2 witnesses is not drafted
 - **WHEN** an inception is asked for with 2 witnesses

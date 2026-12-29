@@ -125,7 +125,9 @@ Mallory, who lists the same record key in her own identity `ELC0iFt9x953Wt9qSWmn
 
 ### D5. An identity state, 2 ways to ask, and a refusal before a wait
 
-The crate folds a KEL into an identity state: `kerita`'s key state after the latest accepted event, that event's role statement, the record keys that rotations dropped, and the bytes the size limit has counted. It answers 2 questions about an establishment that follows a state, or incepts an identity when there is none. The first applies every rule that reads no receipt, and its answer is the state the event reaches once receipted: a witness asks it before it receipts, and a signer asks it of a draft. The second applies the receipt rules too, and a device asks it of an event another node gave it.
+The crate folds a KEL into an identity state: `kerita`'s key state after the latest accepted event, that event's role statement, the record keys that rotations dropped, the accepted events' SAIDs, and the bytes the size limit has counted. It answers 2 questions about an establishment that follows a state, or incepts an identity when there is none. The first applies every rule that reads no receipt, and its answer is the key state the event reaches once receipted: a witness asks it before it receipts, and a signer asks it of a draft. The second applies the receipt rules too, and a device asks it of an event another node gave it.
+
+The first question borrows the state. The second takes it, and gives back the next state, or the same one beside a verdict, so that the dropped record keys and the SAIDs move from state to state and taking events in one by one costs what folding the KEL costs. A fold is that step repeated: it starts from any state, takes the establishments one at a time, and hands back the state it reached beside the verdict that stopped it. Mallory's KEL at the size limit, whose every rotation drops a record key and which takes 225 MB with its signatures and receipts, therefore folds in 34 MB of memory when a node reads it from its disk one establishment at a time.
 
 Either way the crate first asks `kerita` for the event's place in the KEL, then applies every rule of its own that reads no signature. Only then does `kerita` check the event as a witness's, which verifies its signatures and reads no receipt, and the crate compares the weight of each signer with the one it was committed at. Last, under the second question alone, `kerita` counts the receipts of the list the event sets, and the crate those of the previous list. So an event that breaks a rule is refused whatever signatures and receipts it lacks, no caller keeps it waiting, and its refusal costs no signature check. A verdict is `kerita`'s own, passed on as it is, or one of 2 of the crate's: the event waits for receipts of the previous witnesses, or it is refused under a rule the verdict names.
 
@@ -133,7 +135,7 @@ Either way the crate first asks `kerita` for the event's place in the KEL, then 
 
 | rotation 2 | the rules before receipts | every rule |
 |---|---|---|
-| links a tablet | Alice's identity state at 2 | waits for receipts |
+| links a tablet | Alice's key state at 2 | waits for receipts |
 | the same, with the paper committed at 1/2 | refused: a weight other than its role's | refused: a weight other than its role's |
 | the same, signed by the phone alone | waits for signatures | waits for signatures |
 
@@ -143,10 +145,14 @@ Either way the crate first asks `kerita` for the event's place in the KEL, then 
   - **Cons:** the kind that names the event's creator accepts an event without receipts, where ADR-0017 accepts none before a majority of the witnesses receipts it (DR-15).
 - The rules applied once `kerita` has counted the receipts
   - **Cons:** a rotation that lowers the paper's weight and carries no receipt waits for receipts in its caller's escrow, where it holds a part of the sender's share (DR-4).
-
 - The rules applied once `kerita` has verified the signatures
   - **Pros:** one call into `kerita`, which gives the event its place on the way.
   - **Cons:** the sender of an event no rule would pass chooses what its refusal costs: an inception that lists 4,095 Ed25519 keys and carries their signatures takes 0.5 s to refuse, against under 1 µs with the rules first.
+- A second question that borrows the state and answers with a copy of what it holds
+  - **Pros:** a caller that only asks keeps its state without a copy of its own.
+  - **Cons:** a copy of every dropped record key for each accepted event: a KEL at the size limit, whose 11,938 rotations each drop one, takes 15 s to take in one by one, against 3 s when the state moves.
+- The accepted events' SAIDs kept by the caller, as `kerita` leaves them
+  - **Cons:** a state and a list that have to be of one KEL and of one length, which nothing checks.
 
 ### D6. The rules over an establishment event
 

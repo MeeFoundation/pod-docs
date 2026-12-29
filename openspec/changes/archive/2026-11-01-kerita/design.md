@@ -83,7 +83,7 @@ The crate is also usable on its own, outside the platform, as an implementation 
 
 ### D3. A pure core: no I/O, no storage, no keys, and escrow as verdicts
 
-The crate is a set of functions from bytes and key state to key state or a verdict. It reads no file, opens no connection, reads no clock and draws no randomness. The caller gives each event with what it is checked against: the AID's accepted events, its delegator's, and who checks it — its controller, a witness its controller gave it to receipt, or a remote validator given it from another node, the validator's own AID's event included. KERI accepts a controller's and a witness's event without receipts and without the delegator's approval, so that a witness can give its receipt and a delegate ask for its approval. keripy's rule for an own event that arrives from another source is the caller's: the caller's transport knows the source, the crate does not. Key state holds no history, so a fold stays linear in the KEL's length. To have an event signed, it hands the caller the bytes to sign and takes the signature back. An event it cannot validate yet comes back as a verdict naming what the event waits for; the caller keeps the event, applies its own quotas (ADR-0017 DR-4), and gives the event again once the awaited input arrives.
+The crate is a set of functions from bytes and key state to key state or a verdict. It reads no file, opens no connection, reads no clock and draws no randomness. The caller gives each event with what it is checked against: the SAIDs of the AID's accepted events, its delegator's accepted events, and who checks it — its controller, a witness its controller gave it to receipt, or a remote validator given it from another node, the validator's own AID's event included. KERI accepts a controller's and a witness's event without receipts and without the delegator's approval, so that a witness can give its receipt and a delegate ask for its approval. keripy's rule for an own event that arrives from another source is the caller's: the caller's transport knows the source, the crate does not. Key state holds no history, so a fold stays linear in the KEL's length. To have an event signed, it hands the caller the bytes to sign and takes the signature back. An event it cannot validate yet comes back as a verdict naming what the event waits for; the caller keeps the event, applies its own quotas (ADR-0017 DR-4), and gives the event again once the awaited input arrives.
 
 **Example:** Bob's phone receives Alice's rotation 7 before her rotation 6.
 
@@ -114,7 +114,7 @@ Key state is an immutable value. Accepting an event is a function that returns t
 **Example:** a node folding a stored KEL after a restart, in the shape the crate offers.
 
 ```
-// a remote validator's fold: the key state and the accepted events, or the first verdict
+// a remote validator's fold: the key state and the accepted events' SAIDs, or the first verdict
 let (state, accepted) = fold(&stored_messages, &delegator_events)?;
 
 // what fold does with each message, from the key state so far (None before the inception)
