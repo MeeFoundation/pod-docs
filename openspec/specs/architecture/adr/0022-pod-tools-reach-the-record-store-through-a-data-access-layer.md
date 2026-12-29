@@ -4,7 +4,7 @@ date: 2026-12-22
 ---
 # Pod-tools reach the record store through a data access layer
 
-> proofread by Max. Changes made by Claude on 2026-12-29 await proofread.
+> proofread by Max
 
 This ADR records what the data access layer should be: wishes about an ideal layer, as agreed in the review of ADR-0019 and ADR-0020 on 2026-12-18. How the layer is built is left to pod-engine's maintainer.
 
@@ -41,11 +41,11 @@ What the layer should be:
 * **The pod-tool decides the layout.** It decides how its data is split into pieces and what each piece holds, using the layer's types.
 * **The layer offers a set of types.** Text, which the layer compresses. Binary, which it stores exactly as given, because data such as video is already compressed. Further types are still to be chosen. Data that fits no type can't be stored as it is; the pod-tool converts it to one of the types first.
 * **Small items go in larger pieces.** One record per small item, such as a chat message, isn't allowed, because the record's metadata would cost more than the item.
-* **Pod-tools with complex needs get a type of their own.** For chat, the layer offers a chat archive: messages kept in compressed batches, with an index of the messages each batch holds and whether each is still there. Deleting a message is still one request to the layer. The layer marks the message deleted in the index and no longer returns it. For now, a batch that holds several writers' messages belongs to the pod's owner.
+* **Pod-tools with complex needs get a type of their own.** For chat, the layer offers a chat archive: messages kept in compressed batches, with an index of the messages each batch holds. A batch holds the messages of one member, and a device of that member writes it. So each message keeps its author, and only its author can delete it, by the same rules as any record (ADR-0017, DR-17). Deleting a message is still one request to the layer, which writes the batch again without the message and deletes the old batch.
 * **Deletion is a tombstone.** Content goes and metadata stays, as for every record (ADR-0017, DR-17).
 * **The graph query engine doesn't use the layer.** The layer sits between a pod-tool and the record store, and nothing in the engine depends on it.
 
-**Example:** Alice deletes the message "Ginger had her pill" in her pod's chat. The chat pod-tool asks the data access layer to delete that message. The message is one of 200 in a compressed batch, and the layer marks it deleted in the batch's index. From then on the layer leaves the message out whenever the batch is read, so it doesn't reach the graph and no reader sees it.
+**Example:** Alice deletes her message "Ginger had her pill" in her pod's chat. The chat pod-tool asks the data access layer to delete that message. The message is one of 200 of hers in a compressed batch, so the layer writes the batch again with the other 199 and deletes the old batch. The message's text is gone: it doesn't reach the graph and no reader sees it.
 
 ### Consequences
 
@@ -87,9 +87,7 @@ This record says what the layer should be like, not how to build it. Until it is
 
 * **Further types.** Which types the layer offers beyond text and binary is still to be chosen, from what pod-tools need.
 * **Where chat's type belongs.** Chat is provided once, by pod-engine, and the review suggested it could have its own way into the record store instead of a type in this layer. Which of the two it gets is open.
-* **Writers of a batch.** A batch of several writers' messages belongs to the pod's owner for now. Which record names each message's writer, and whose batch it is where a pod has several owners, are open.
-  * **Example:** Alice owns the pod "Family", and a batch holds 120 messages of Bob's and 80 of Carol's. The batch is Alice's record.
-* **Removing a deleted message's content.** A tombstone removes a record's content. A message deleted inside a batch is only marked in the index, and its content stays in the batch until the batch is rewritten. When the content has to go is open.
+* **Messages before their batch closes.** A batch saves space only if a message reaches the other members, also one who was offline, without first being a record of its own. How it does is open.
 * **Keeping each pod-tool to its own records.** Today nothing in the record store separates one pod-tool's records from another's. Whether the layer keeps each pod-tool to its own records is open.
 
 The record store doesn't delete anything yet.
