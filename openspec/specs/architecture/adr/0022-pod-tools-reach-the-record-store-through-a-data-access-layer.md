@@ -4,7 +4,7 @@ date: 2026-12-22
 ---
 # Pod-tools reach the record store through a data access layer
 
-> proofread by Max
+> proofread by Max. Changes made by Claude on 2026-12-29 await proofread.
 
 This ADR records what the data access layer should be: wishes about an ideal layer, as agreed in the review of ADR-0019 and ADR-0020 on 2026-12-18. How the layer is built is left to pod-engine's maintainer.
 
@@ -81,13 +81,11 @@ The decision holds when no pod-tool writes the record store's keys, values, hash
 
 ## More Information
 
-This record says what the layer should be like, not how to build it. Until it is built, `crates/pod-tools` has a stand-in that passes each call to the record store in today's layout, so the pod-tools already reach their data through a layer.
+This record says what the layer should be like, not how to build it.
 
 ### Open questions
 
 * **Further types.** Which types the layer offers beyond text and binary is still to be chosen, from what pod-tools need.
 * **Where chat's type belongs.** Chat is provided once, by pod-engine, and the review suggested it could have its own way into the record store instead of a type in this layer. Which of the two it gets is open.
 * **Messages before their batch closes.** A batch saves space only if a message reaches the other members, also one who was offline, without first being a record of its own. How it does is open.
-* **Keeping each pod-tool to its own records.** Today nothing in the record store separates one pod-tool's records from another's. Whether the layer keeps each pod-tool to its own records is open.
-
-The record store doesn't delete anything yet.
+* **Keeping each pod-tool to its own records.** Nothing in the record store separates one pod-tool's records from another's. Whether the layer keeps each pod-tool to its own records is open.

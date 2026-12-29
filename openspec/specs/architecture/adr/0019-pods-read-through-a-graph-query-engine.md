@@ -105,7 +105,7 @@ Two pathways for a change to reach a screen both make sense. In the first, the s
 
 #### Open: concurrency
 
-This ADR doesn't decide how the engine handles concurrent work, and the problems are already real:
+This ADR doesn't decide how the engine handles concurrent work, and these are open:
 
 * **Data in the graph that hasn't synced yet.** A device can hold graph data whose records haven't reached the member's other devices. What a reader may assume about such data is open.
 * **Reads waiting behind writes.** A write holds the graph's one write lock for its whole duration, and every read waits behind it. The chat load test measured this with a chat written as one key and rewritten whole on every send: at about 5,000 messages, reading the newest 50 took about 1.5 minutes, against under 0.1 s with nothing writing. With one key per message, each write stays small and the same read takes about 0.12 s at 10,000 messages on a PC. A pod-tool that writes much under one key brings the wait back. How the engine lets reads and writes run at the same time is open.
