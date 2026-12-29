@@ -28,7 +28,7 @@ The crate SHALL fold a KEL, given as its establishments in order, into an identi
 - **THEN** the crate answers with `kerita`'s verdict that the event waits for the prior event
 
 ### Requirement: An identity's KEL holds an inception and rotations, under the establishment-only trait
-The inception of an identity SHALL be an `icp` that sets the trait `EO`, under an AID that is the inception's own SAID, with one current key at weight 1, and every later event SHALL be a `rot`. The crate SHALL refuse a `dip`, a `drt`, an inception without `EO`, an inception under another AID, and an inception with more than one current key or with a current key at another weight.
+The inception of an identity SHALL be an `icp` that sets the trait `EO` once and no other, under an AID that is the inception's own SAID, with one current key at weight 1, and every later event SHALL be a `rot`. The crate SHALL refuse a `dip`, a `drt`, an inception without `EO`, one that repeats it, which `kerita` accepts as keripy does, an inception under another AID, and an inception with more than one current key or with a current key at another weight.
 
 **Example:** inceptions of Alice's identity, whose first device is her phone.
 
@@ -36,6 +36,7 @@ The inception of an identity SHALL be an `icp` that sets the trait `EO`, under a
 |---|---|
 | `icp`, `EO`, phone key 0 at weight 1 | accepted |
 | the same without `EO` | refused: no establishment-only trait |
+| the same with `EO` twice | refused: the trait stands once |
 | the same as a `dip` naming a delegator | refused: a delegated event |
 | `icp`, `EO`, phone key 0 and laptop key 0 at 1/2 each | refused: an inception has one current key |
 | `icp`, `EO`, an Ed25519 key as the AID and the one current key | refused: an AID that is not the inception's SAID |
@@ -48,6 +49,10 @@ The inception of an identity SHALL be an `icp` that sets the trait `EO`, under a
 #### Scenario: An inception without the trait is refused
 - **WHEN** the same inception sets no trait
 - **THEN** the crate refuses it
+
+#### Scenario: An inception that repeats the trait is refused
+- **WHEN** the same inception sets `EO` twice
+- **THEN** the crate refuses it, where `kerita` accepts it
 
 #### Scenario: An inception under its key as its AID is refused
 - **WHEN** an inception names its one current key, an Ed25519 key, as its AID, under the count 1 as its threshold, which `kerita` accepts
