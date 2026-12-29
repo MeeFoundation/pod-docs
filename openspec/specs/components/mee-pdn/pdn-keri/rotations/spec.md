@@ -32,7 +32,7 @@ The crate SHALL draft a rotation from the previous identity state, its signers a
 
 The draft's current keys SHALL be its signers' keys, in the order of the digests they expose, each at the weight the previous event committed for it. Its next keys SHALL keep the order of the previous event's: a signer's digest replaced in place, an entry that an act drops left out, every other commitment carried forward unchanged, and what the acts add at the end. The next keys SHALL carry the weights of their roles in the result, and the witness threshold SHALL be a majority of the list the rotation sets. The crate SHALL give the draft with its role statement and the text its signers sign.
 
-The crate SHALL refuse as an input what `kerita` would refuse in the event: a change of witnesses that removes a witness the previous event does not list, adds one it lists, or names one twice; an inception that lists a witness twice; and a next key given where its Blake3-256 digest stands, as the digest of a signer's next key, of an inception, or of an act.
+The crate SHALL refuse as an input what `kerita` would refuse in the event: a change of witnesses that removes a witness the previous event does not list, adds one it lists, or names one twice; and an inception that lists a witness twice.
 
 **Example:** Alice's rotation 2, which links a tablet, drafted from the state at rotation 1.
 
@@ -76,8 +76,37 @@ The crate SHALL refuse as an input what `kerita` would refuse in the event: a ch
 - **THEN** the crate refuses to draft it, under the rule on 32 devices
 
 #### Scenario: A draft that kerita would refuse is not drafted
-- **WHEN** a rotation is asked for with a change of witnesses that adds a witness the previous event lists, or an inception with a device's next key in place of its digest
+- **WHEN** a rotation is asked for with a change of witnesses that adds a witness the previous event lists, or an inception with one witness listed twice
 - **THEN** the crate refuses to draft it as an input, where a change of witnesses that replaces 1 of 3 is drafted
+
+### Requirement: A next key is committed as an ML-DSA-65 key alone
+The crate SHALL take each next key of a draft — an inception's, a signer's or an act's — as a key commitment: the Blake3-256 digest of the key, which a party makes from its own key or receives from another party. From a key, the crate SHALL make the commitment of an ML-DSA-65 key under `2AAE` and SHALL refuse a key of any other type. From a digest that another party sent, the crate SHALL make the commitment without a check of the key behind it, and SHALL refuse anything but a Blake3-256 digest, the only one a signature can expose. A digest does not show the type of its key: the party that holds the key alone can check it before the rotation that exposes it, which the [validation](../validation/spec.md) refuses for a key of another type.
+
+**Example:** Alice links her laptop: the laptop makes the commitment of its next key and sends the digest to the phone, which drafts the rotation.
+
+| device | given | outcome |
+|---|---|---|
+| the laptop | laptop key 1, an ML-DSA-65 key | the commitment, whose digest goes to the phone |
+| the laptop | laptop key 1, a P-256 key | refused: no digest to send, and the laptop is not linked |
+| the phone | the digest of laptop key 1 | taken into the rotation that links the laptop |
+| the phone | laptop key 1 in place of its digest | refused |
+| the phone | the digest of a P-256 key | taken: the later rotation that this key signs is refused |
+
+#### Scenario: A next key of another type is refused before there is a draft
+- **WHEN** a commitment is made from a P-256 key, from an Ed25519 key, or from an ML-DSA-65 key under the non-transferable code `2AAD`
+- **THEN** the crate refuses it, where it makes the commitment of an ML-DSA-65 key under `2AAE`
+
+#### Scenario: A received digest makes the commitment its key makes
+- **WHEN** a commitment is made from the digest another device sent of its ML-DSA-65 key
+- **THEN** it equals the one that device made from the key
+
+#### Scenario: A key in the place of its digest is refused
+- **WHEN** an ML-DSA-65 key or an Ed25519 key is given as the digest another party sent
+- **THEN** the crate refuses it
+
+#### Scenario: A received digest of a key of another type is refused when it is exposed
+- **WHEN** a rotation commits a device by the digest it sent of a P-256 key, and that key signs the next rotation
+- **THEN** the crate accepts the first rotation and refuses the second, as it drafts it and as it validates it
 
 ### Requirement: A witness's receipt is attached in the form its list takes
 Given an event's message, the witness list of the previous establishment event, a witness's AID and its signature over the event, the crate SHALL attach the receipt: as an indexed signature at the witness's index where the list the event sets holds the witness, and as a receipt couple, the witness's AID and its signature, where only the previous list holds it. The crate SHALL refuse an AID that neither list holds and a signature that does not verify under the AID.

@@ -220,7 +220,9 @@ The rotation waits for receipts of the previous witnesses: T1 alone of 3.
 
 A draft is an event with its role statement, built so that it passes the rules of D6. The inception is drafted from the first device's key and its next-key digest, its record key, the recovery keys' digests and the witnesses: one current key at weight 1, the trait `EO`, and next keys under their roles' weights. A rotation is drafted from the previous identity state, its signers and its acts. A signer names the next-key digest it exposes, the key behind it, and the digest of its next key, or none when its entry leaves with the rotation. An act is one of: link a device, revoke a device, replace a device's record key, add, replace or drop a recovery key, set or drop the external co-signer, and change the witnesses. One rotation takes several acts, as a change of operator does (DR-43).
 
-The draft's current keys are its signers, in the order of the digests they expose, each at the weight the previous event committed for it (DR-11). Its next keys keep the previous order: a signer's digest is replaced in place, an entry that an act drops leaves, every other commitment is carried forward unchanged (DR-12), and what the acts add follows at the end. The weights follow the roles of the result. A draft that the rules would refuse is refused by the drafting, under the same rule. An input that `kerita` would refuse in the event is refused as an input: a change of witnesses that removes a witness the previous event does not list, adds one it lists, or names one twice; an inception that lists a witness twice; and a next key given where its Blake3-256 digest stands, the only digest a signature can expose.
+The draft's current keys are its signers, in the order of the digests they expose, each at the weight the previous event committed for it (DR-11). Its next keys keep the previous order: a signer's digest is replaced in place, an entry that an act drops leaves, every other commitment is carried forward unchanged (DR-12), and what the acts add follows at the end. The weights follow the roles of the result. A draft that the rules would refuse is refused by the drafting, under the same rule. An input that `kerita` would refuse in the event is refused as an input: a change of witnesses that removes a witness the previous event does not list, adds one it lists, or names one twice; and an inception that lists a witness twice.
+
+A next key comes into a draft as a type of its own, `KeyCommitment`, as a record key comes as `RecordKey`. A party makes one from its own key, and the type takes an ML-DSA-65 key alone; or it makes one from the Blake3-256 digest another party sent, by a constructor whose name says so, `received`. A digest does not show the type of its key, so that second one stands on trust: the laptop checks its own key as it makes the digest, before the phone drafts the rotation that links it.
 
 **Example:** Alice's rotation 2, which links a tablet (ADR-0017 DR-11), drafted from the state at rotation 1.
 
@@ -240,6 +242,8 @@ The draft's current keys are its signers, in the order of the digests they expos
 
 - One drafting function for each act
   - **Cons:** a change of operator changes the witnesses, the external co-signer and the recovery service's key in one rotation (DR-43).
+- Every next key a plain digest, the type of its key named in the docs
+  - **Cons:** a host that commits a key of another type learns it from the rotation that exposes the key, weeks later; an identity left without a recovery key and without the weight of its other devices never rotates again.
 - A signer the crate calls for a signature
   - **Cons:** a hardware key asks for the user's presence and may refuse (DR-23); `kerita` hands out bytes for the same reason.
 
