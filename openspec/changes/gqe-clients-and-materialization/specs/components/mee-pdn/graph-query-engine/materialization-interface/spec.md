@@ -139,7 +139,7 @@ A client SHALL register with a graph before it writes to it, with its kind, its 
 
 ### Requirement: The engine calls the materializations registered for an event
 
-A client MAY register a materialization for event types. An event names its type and a partition. It is a notice to the engine that something changed, and is unrelated to a pod's membership events. When events are delivered to the engine, it SHALL call every materialization registered for one of their types, once for each partition those events name that its client is granted, with those events and a `Client` of the materialization's kind. It SHALL call none for an event of a type nothing registered for. A materialization that fails SHALL NOT keep the others from being called, and its failure SHALL be returned to whoever delivered the events. The engine SHALL run one materialization at a time for each client and partition, so an older read of the client's data never writes over a newer one. A call that comes while a run for the same client and partition goes on waits for it. All the calls that wait share one next run, which is given their events and whose result each of them gets. A call for another client or partition does not wait. A materialization SHALL deliver no event, and the `Client` it is given refuses one, since two materializations that deliver to each other would wait for each other for ever. Unregistering a client SHALL drop its materialization. The engine SHALL NOT know where an event comes from: a record store's adapter delivers one when records arrive, and a client delivers one after a write of its own.
+A client MAY register a materialization for event types. An event names its type and a partition. It is a notice to the engine that something changed, and is unrelated to a pod's membership events. When events are delivered to the engine, it SHALL call every materialization registered for one of their types, once for each partition those events name that its client is granted, with those events and a `Client` of the materialization's kind, limited to that partition ([queries](../queries/spec.md)). It SHALL call none for an event of a type nothing registered for. A materialization that fails SHALL NOT keep the others from being called, and its failure SHALL be returned to whoever delivered the events. The engine SHALL run one materialization at a time for each client and partition, so an older read of the client's data never writes over a newer one. A call that comes while a run for the same client and partition goes on waits for it. All the calls that wait share one next run, which is given their events and whose result each of them gets. A call for another client or partition does not wait. A materialization SHALL deliver no event, and the `Client` it is given refuses one, since two materializations that deliver to each other would wait for each other for ever. Unregistering a client SHALL drop its materialization. The engine SHALL NOT know where an event comes from: a record store's adapter delivers one when records arrive, and a client delivers one after a write of its own.
 
 **Example:** Bob's note reaches Alice's phone. The app delivers `records-changed` for the pod "Ginger", and the engine calls the materializations of notes, chat and Info for "Ginger". Deliveries that come while notes still materializes "Ginger" call notes once more, after that run returns.
 
@@ -147,6 +147,11 @@ A client MAY register a materialization for event types. An event names its type
 
 - **WHEN** `notes` registers for `records-changed` and `notes-changed`, `chat` for `records-changed` and `chat-changed`, and `chat-changed` for "Ginger" is delivered
 - **THEN** chat's materialization is called for "Ginger" alone, and notes' is not
+
+#### Scenario: A materialization reaches its partition alone
+
+- **WHEN** a client granted "Ginger" and "Travel" materializes "Ginger", counts notes naming no partition and writes into "Travel"
+- **THEN** it counts those of "Ginger" alone, and the write is refused
 
 #### Scenario: One client's runs of one partition do not overlap
 

@@ -55,3 +55,19 @@ A `Client` SHALL read through handles held to the partitions it is granted when 
 
 - **WHEN** a client's grant of "Ginger" is revoked after it made a handle on it
 - **THEN** the handle's next query fails with a permission error
+
+### Requirement: A client limited to one partition reaches no other
+
+A client SHALL be able to give a `Client` limited to one partition it reaches. The limited `Client` SHALL read, write, remove and announce in that partition alone. A query of it that names no partition SHALL read that partition alone. A query, write or event naming another partition SHALL fail with a permission error, and so SHALL limiting it again to another. Once the partition is taken back from the grant, it SHALL reach none.
+
+**Example:** the calendar is granted "Ginger" and "Travel" and works in "Travel" through a `Client` limited to it. Its query names no pod and returns the notes of "Travel" alone. Its query that names "Ginger" fails.
+
+#### Scenario: A query naming no partition reads the one
+
+- **WHEN** a client granted "Ginger" and "Travel" is limited to "Ginger" and counts notes, naming no partition
+- **THEN** it counts those of "Ginger" alone
+
+#### Scenario: A limited client cannot be widened
+
+- **WHEN** a client limited to "Ginger" asks for a handle on "Travel", is limited again to "Travel", or writes into "Travel"
+- **THEN** it gets a permission error each time, and "Travel" holds what it held

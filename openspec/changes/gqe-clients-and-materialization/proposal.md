@@ -9,7 +9,7 @@ The reviews of 2026-12-18 and 2026-12-22 changed what the graph query engine doe
 ## What Changes
 
 - A registration carries a version. Registering another version of a kind is refused until the old one has left.
-- A client reaches the graph through a `Client` held to the partitions it was granted: it reads, writes its own zones and announces events only there.
+- A client reaches the graph through a `Client` held to the partitions it was granted: it reads, writes its own zones and announces events only there. It can be limited to one of them, and a materialization gets it limited to the partition of its events.
 - A client registers a materialization for event types. An event delivered to the engine calls every materialization registered for its type.
 - A key written only in part keeps no revision.
 - The engine runs one materialization at a time for each client and partition; the calls that wait share the next run, and a materialization delivers no event.

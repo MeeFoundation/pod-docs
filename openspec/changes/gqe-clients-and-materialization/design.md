@@ -6,6 +6,8 @@
 
 The application opens the graph and holds it. It grants a client partitions by name (`Graph::grant`) and hands it `Graph::client(name)`. A `Client` reads through handles held to the grant, writes the zones of its own name (`info`, and `info:subjects`), and announces events about its granted partitions. Grants live in memory: the app grants at start, and a graph opened again grants nothing until it does. The grant is checked on every query, so a revocation reaches handles already made, and again under the write lock, so no write of the client lands after a revocation returns. The application's own `Graph::handle` reads what it names: the app is the one that grants.
 
+`Client::within(partition)` gives the client limited to one partition, which reaches no other again. `deliver` gives every materialization such a client, and the pod-tools of `crates/pod-tools` limit theirs when they are made for a pod. So a query that names no partition, or names the wrong one, stays in the pod. The limit does not reach records: a pod-tool gets those from the host's `Pods`, which answers for any pod.
+
 **Example:** the app grants chat the pod "Ginger", chat takes a handle on it, and the app revokes the grant.
 
 | step | chat gets |
