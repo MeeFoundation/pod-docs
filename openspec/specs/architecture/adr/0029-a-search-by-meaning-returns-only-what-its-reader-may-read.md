@@ -4,7 +4,7 @@ date: 2026-12-29
 ---
 # A search by meaning returns only what its reader may read
 
-> **Created by Claude, awaiting proofread.** Not reviewed by a human - do not submit or circulate as approved.
+> proofread by Max
 
 ## Context and Problem Statement
 

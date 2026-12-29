@@ -83,7 +83,7 @@ The crate is also usable on its own, outside the platform, as an implementation 
 
 ### D3. A pure core: no I/O, no storage, no keys, and escrow as verdicts
 
-The crate is a set of functions from bytes and key state to key state or a verdict. It reads no file, opens no connection, reads no clock and draws no randomness. The caller gives each event with what it is checked against: the AID's accepted events, its delegator's, and who checks it — its controller, a witness its controller gave it to receipt, or a remote validator given it from another node, the validator's own AID's event included. KERI accepts a controller's and a witness's event without receipts and without the delegator's approval, so that a witness can give its receipt and a delegate ask for its approval. keripy's rule for an own event that arrives from another source is the caller's: the caller's transport knows the source, the crate does not. Key state holds no history, so a fold stays linear in the KEL's length. To have an event signed, it hands the caller the bytes to sign and takes the signature back. An event it cannot validate yet comes back as a verdict naming what the event waits for; the caller keeps the event, applies its own quotas (ADR-0017 DR-4), and gives the event again once the awaited input arrives.
+The crate is a set of functions from bytes and key state to key state or a verdict. It reads no file, opens no connection, reads no clock and draws no randomness. The caller gives each event with what it is checked against: the SAIDs of the AID's accepted events, its delegator's accepted events, and who checks it — its controller, a witness its controller gave it to receipt, or a remote validator given it from another node, the validator's own AID's event included. KERI accepts a controller's and a witness's event without receipts and without the delegator's approval, so that a witness can give its receipt and a delegate ask for its approval. keripy's rule for an own event that arrives from another source is the caller's: the caller's transport knows the source, the crate does not. Key state holds no history, so a fold stays linear in the KEL's length. To have an event signed, it hands the caller the bytes to sign and takes the signature back. An event it cannot validate yet comes back as a verdict naming what the event waits for; the caller keeps the event, applies its own quotas (ADR-0017 DR-4), and gives the event again once the awaited input arrives.
 
 **Example:** Bob's phone receives Alice's rotation 7 before her rotation 6.
 
@@ -114,7 +114,7 @@ Key state is an immutable value. Accepting an event is a function that returns t
 **Example:** a node folding a stored KEL after a restart, in the shape the crate offers.
 
 ```
-// a remote validator's fold: the key state and the accepted events, or the first verdict
+// a remote validator's fold: the key state and the accepted events' SAIDs, or the first verdict
 let (state, accepted) = fold(&stored_messages, &delegator_events)?;
 
 // what fold does with each message, from the key state so far (None before the inception)
@@ -133,14 +133,15 @@ let next = KeyState::accept(state.as_ref(), &message, Context {
 
 ### D5. CESR primitives from a fork of `cesr-rs`, on the workspace's RustCrypto
 
-The `cesr` module, kerita-cesr's (D13), is taken from `cesr-rs` at one commit, trimmed to the codes of the subset, and moved onto `p256` 0.14, `ed25519-dalek` 3, `signature` 3 and `blake3`. `UPSTREAM.md` names the commit and lists every divergence; `NOTICE` keeps the attribution. The fork's tests come with it wherever their codes are within the subset, and each of their vectors enters the corpus only once the oracle reproduces it (D10).
+The `cesr` module, kerita-cesr's (D13), is taken from `cesr-rs` at one commit with its code tables whole, read through a facade that answers every code outside the subset as unsupported, given keripy's codes for ML-DSA-65, and moved onto `p256` 0.14, `ed25519-dalek` 3, `ml-dsa` 0.1 and `blake3`. `UPSTREAM.md` names the commit and lists every divergence; `NOTICE` keeps the attribution. The fork's tests come with it wherever their codes are within the subset, and each of their vectors enters the corpus only once the oracle reproduces it (D10).
 
 **Example:** the dependencies of `cesr-rs`'s crypto feature, and the fork's.
 
 | `cesr-rs` | the fork |
 |---|---|
-| `ed25519-dalek` 2.2, `signature` 2.2 | `ed25519-dalek` 3, `signature` 3 |
+| `ed25519-dalek` 2.2, `signature` 2.2 | `ed25519-dalek` 3 |
 | `p256` 0.13 | `p256` 0.14 |
+| none for ML-DSA | `ml-dsa` 0.1 |
 | `blake3` | `blake3` |
 | `k256`, `blake2`, `sha3`, `argon2` | dropped: secp256k1, other digests and key stretching are outside the subset |
 | `rand_core` 0.6, `getrandom` | dropped from the product build: the crate generates no key |
@@ -157,21 +158,21 @@ The `cesr` module, kerita-cesr's (D13), is taken from `cesr-rs` at one commit, t
 - `cesride` and `parside`
   - **Cons:** unmaintained since 2024, and on CESR 1.0 code assignments.
 
-### D6. Ed25519 and P-256 keys, Blake3-256 digests
+### D6. Ed25519, P-256 and ML-DSA-65 keys, Blake3-256 digests
 
-The crate verifies Ed25519 and P-256 signatures, transferable and non-transferable keys of both, and Blake3-256 digests. P-256 is the product's curve (ADR-0017 DR-2). Ed25519 is the key nearly every keripy test signs with, so the borrowed test suite needs it. Every other algorithm is refused as unsupported.
+The crate verifies Ed25519, P-256 and ML-DSA-65 signatures, transferable and non-transferable keys of the 3, and Blake3-256 digests. ML-DSA-65 is the key of every KEL the product writes (ADR-0017 DR-2), under the codes keripy gives it. Ed25519 is the key nearly every keripy test signs with, so the borrowed test suite needs it. P-256 is the key the crate's own KELs of an identity and of a delegation sign with in the corpus. Every other algorithm is refused as unsupported, and so is an ML-DSA-65 key as the AID of a controller, which keripy reads and cannot store.
 
 **Example:** the keys of one KEL of each kind.
 
 | KEL | keys |
 |---|---|
-| Alice's identity | P-256 (`1AAJ`) for her devices and the co-signer; the recovery keys' type is decided with the recovery sheet |
+| Alice's identity | ML-DSA-65 (`2AAE`) for her devices, the co-signer and the recovery keys |
 | keripy's `test_partial_rotation`, replayed in KERI 2.00 | Ed25519 (`D`) |
-| a witness's AID | non-transferable: Ed25519 (`B`) or P-256 (`1AAI`), whichever the witness software uses |
+| a witness's AID | non-transferable: ML-DSA-65 (`2AAD`) in Alice's KEL, Ed25519 (`B`) in keripy's tests |
 
 **Rejected alternatives:**
 
-- P-256 alone
+- ML-DSA-65 alone
   - **Pros:** the smallest set the product needs.
   - **Cons:** nearly every vector of keripy's tests would become unsupported, and the borrowed suite would test little.
 
@@ -326,11 +327,11 @@ CESR and KERI are two specifications: CESR encodes primitives, indexed signature
 
 | part | crate |
 |---|---|
-| `src/cesr/`, `primitive.rs`, `count.rs`, `number.rs`, `signature.rs`, `subset.rs`, `UPSTREAM.md` | `kerita-cesr` |
+| `src/cesr/`, `primitive.rs`, `bext.rs`, `count.rs`, `number.rs`, `signature.rs`, `subset.rs`, `UPSTREAM.md` | `kerita-cesr` |
 | `event.rs`, `message.rs`, `threshold.rs`, `state.rs`, `annotate.rs`, `oracle/`, `fuzz/` | `kerita` |
 | the vectors of `matter`, `indexer` and `counter`, and those of `cesr-rs` | `kerita-cesr`'s corpus |
 | the vectors of events, KELs and streams, the crate's KELs and the fuzz inputs | `kerita`'s corpus |
-| the rules of ADR-0017 over key state, the proof of duplicity if the platform's | `pdn-keri`, which does not exist yet |
+| the rules of ADR-0017 over key state, the proof of duplicity if the platform's | `pdn-keri` |
 
 The specs of kerita-cesr, `components/mee-pdn/kerita-cesr/crate` and `components/mee-pdn/kerita-cesr/primitives`, were written in the spec tree with the split; this change's deltas hold kerita's four.
 
@@ -342,13 +343,14 @@ The specs of kerita-cesr, `components/mee-pdn/kerita-cesr/crate` and `components
 - An oracle and a fuzz workspace for each crate
   - **Cons:** 2 images at one pin, 2 locks to audit and 2 nightly steps, for a harvest that already yields both crates' vectors in one run.
 - A refusal type of each crate's own
-  - **Cons:** every `?` across the boundary needs a conversion, and kerita's callers would match 2 types for one input.
+  - **Pros:** each crate answers the categories it raises alone; the over-limit and invalid refusals are raised by `kerita` and never by `kerita-cesr`.
+  - **Cons:** kerita's callers would match 2 types, that of the primitives it re-exports and its own.
 
 ## ADR-0017 as it stands
 
 This change does not edit ADR-0017 and contradicts none of its decisions. Where the ADR's wording is less precise than KERI or than what this change settles, it is recorded here for the ADR's own revision.
 
-- **DR-1 says existing KERI implementations verify the KELs.** In KERI 2.00 with the native body (D1), those are keripy's main line and implementations of KERI 2.00; keripy's releases do not read them.
+- **DR-1 says that the implementations that follow keripy verify the KELs.** In KERI 2.00 with the native body (D1), those follow keripy's main line; keripy's releases do not read them.
 - **DR-3 lists what the implementation includes.** The witness software is a crate of its own over this one (D2). The crate reads weighted thresholds as clause lists, beyond the one clause DR-9 uses (D7), so that keripy's tests carry over. For the same reason it holds interaction events and delegation, which DR-3 says the design does not need (D2, D8), while DR-3 says the implementation includes only what the design uses.
 - **ADR-0017 acts on duplicity, which this change does not prove.** Its section on departures from KERI freezes an identity whose KEL holds 2 events at one position, each receipted by a majority of the same witnesses. The crate answers a rival event as likely duplicitous before checking its signatures or receipts, as keripy answers it with `LikelyDuplicitousError`, and an unsigned rival gets the same answer as a signed one; keripy itself proves duplicity nowhere, its duplicitous event log staying empty and `Kevery.duplicity` a placeholder. The change that implements that rule proves the rival before acting on it: its signatures and receipts checked against the key state at the rival's position, either by a function this crate gains for it or by that change itself, which is that change's decision. **Example:** rotation 3 of an identity is accepted; a rival rotation 3 with no signature, sent by anyone, and one signed by the identity's keys and receipted by 2 of its 3 witnesses both come back likely duplicitous, and only the second is duplicity.
 - **The deferred item on Apache 2.0 KERI building blocks** is answered by D5.
@@ -363,9 +365,9 @@ Two conditions change the crate's outcome, and the specs carry both. **An unstab
 ## Risks / Trade-offs
 
 - **keripy's KERI 2.00 is a development line, and its codes have moved before** (1.3.6 against the main line, D10). → The pin and the nightly diff catch a move the night it is pinned. No identity exists before a consuming change lands, so a move until then costs a regenerated corpus; after it, a move that changes the bytes of issued KELs is a decision for ADR-0017, since KELs do not mix versions.
-- **The specification's table of indexed signatures has no P-256 code** (ADR-0017 DR-2). → The crate uses keripy's codes `E`, `F`, `2E` and `2F`, and the corpus pins them.
+- **The specification's table of indexed signatures has no code for P-256 or for ML-DSA-65** (ADR-0017, "Departures from KERI"). → The crate uses keripy's codes, `E`, `F`, `2E` and `2F` for P-256 and `0G`, `0H`, `3G` and `3H` for ML-DSA-65, and the corpus pins them.
 - **The tables of `cesr-rs` may differ from keripy's main line.** → No vector of `cesr-rs` enters the corpus unreproduced (conformance spec).
-- **A P-256 signature with a high S value.** → keripy accepts it (`kel-generated.jsonl`, `test_high_s_signature`), so the crate verifies both forms. ADR-0017 DR-17's low-S rule concerns records, not KEL events.
+- **A P-256 signature with a high S value.** → keripy accepts it (`kel-generated.jsonl`, `test_high_s_signature`), so the crate verifies both forms.
 - **keripy may disagree with the specification.** → keripy breaks the tie; a deviation of the crate from keripy needs a reason in the specification and a vector, listed in the corpus. The conformance spec lists 4: superseding recovery (D9), the seal source couple (D8), a receipt couple attached to the event (D9), and a key or a witness under several codes (D7, D9).
 - **Native CESR is unreadable to a person.** → The annotator (D12).
 - **The oracle needs Python and a container, the fuzzer a nightly toolchain.** → Both stay in their image and their job; an ordinary run needs neither.
