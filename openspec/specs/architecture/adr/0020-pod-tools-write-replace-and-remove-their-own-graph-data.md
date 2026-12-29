@@ -4,7 +4,7 @@ date: 2026-12-22
 ---
 # Pod-tools: the makers of pod data, the drivers of its graph data's lifecycle, and versioned whole
 
-> proofread by Max
+> proofread by Max. Changes made by Claude on 2026-12-29 await proofread.
 
 This ADR holds the decision records about [pod-tools](../language/pod-tool.md). DR-1 to DR-3 were reviewed on 2026-12-18 and, with DR-4, on 2026-12-22. DR-5 was added on 2026-12-29. How a pod's data reaches the graph, and who may read which partition, are the graph query engine's records in [ADR-0019](0019-pods-read-through-a-graph-query-engine.md). How a pod-tool's records reach the record store is the data access layer, [ADR-0022](0022-pod-tools-reach-the-record-store-through-a-data-access-layer.md).
 
@@ -56,7 +56,7 @@ Chosen option: "Only pod-tools make a pod's data records", because then every da
 * **The pod-tool decides its ontology.** The pod-tool, not the graph query engine, decides which types its data takes. The knowledge of the ontology that a materialization needs can live apart from its code, so the materialization stays small. Some of a pod-tool's types can come from the app, as Info's claim types do; they are then part of the version the pod-tool registers, so an app that changes them registers another version (DR-3).
 * **Pod-tools in one pod read each other's graph data.** Each node is marked with the pod-tool that made it, but the mark restricts nothing: any pod-tool in the pod can read it. Which versions of the other pod-tool's data a pod-tool reads is DR-4. Pods stay separate, because a pod-tool works in a pod through a client limited to that pod, which the graph query engine enforces (ADR-0019, DR-3).
 
-**Example:** Alice's notes pod-tool writes the note "flea treatment on the 3rd" as a data record in pod "Ginger". Its materialization writes the note into her graph, marked as the notes pod-tool's. Her calendar pod-tool in the same pod reads the note from the graph and offers a reminder for the 3rd. A pod-tool in her pod "Travel" doesn't see the note.
+**Example:** Alice's notes pod-tool writes the note "flea treatment on the 3rd" as data records in pod "Ginger". Its materialization writes the note into her graph, marked as the notes pod-tool's. Her calendar pod-tool in the same pod reads the note from the graph and offers a reminder for the 3rd. A pod-tool in her pod "Travel" doesn't see the note.
 
 ### Consequences
 
@@ -130,17 +130,17 @@ The engine changes the graph only when a materialization or the app tells it to,
 
 | what happens | who does what | what the graph holds |
 |---|---|---|
-| Alice writes the note "flea treatment on the 3rd" | the notes pod-tool writes the note's data record; its materialization writes the note's key | the note |
+| Alice writes the note "flea treatment on the 3rd" | the notes pod-tool writes the note as data records; its materialization writes the note's key | the note |
 | Alice edits the note | the notes pod-tool writes the edit to the record store; its materialization writes the key again | the edited note, under the same node id |
 | an app update brings a new version of the notes pod-tool | the old version is unregistered along with its data; the new one registers and materializes every note from the data records (DR-3) | the same notes, under new node ids, in the new shape |
 | the app is killed while 500 notes are being written | nothing at that moment; the engine drops its own unfinished bulk write when the graph next opens | for every key, either all of it or none of it |
 | the app starts again | the notes materialization compares its keys with the data records and writes what is missing | all 500 notes |
-| Alice deletes the note | the notes pod-tool deletes the data record; its materialization removes the note's key | nothing of the note |
+| Alice deletes the note | the notes pod-tool deletes the note's data records; its materialization removes the note's key | nothing of the note |
 
 #### Coming in
 
 * **Graph data comes only from materialized data records.** Every node belongs to one pod-tool and one key, so it can always be traced to the pod-tool whose data records it came from, and that pod-tool can remove it. A subject, the thing claims are about, is a node like any other, written by a pod-tool's materialization and removed by the same pod-tool once nothing of its own refers to it.
-* **Records are untrusted input.** A materialization takes a node's author from the record's writer, never from its content. A record it can't read doesn't stop the others. What one key can hold is bounded, because any member can make a key grow.
+* **Records are untrusted input.** A materialization takes who wrote what from the record store, never from a record's content: a note's author is the member who placed the note, and each edit's writer is the member whose device signed it. A record it can't read doesn't stop the others. What one key can hold is bounded, because any member can make a key grow.
 * **The engine gives every node its id, and nothing stored outside the graph uses that id.** A materialization names each node within its key, and the engine gives the node a random id on the device. The node keeps that id as long as its key holds it, and gets a new one when the graph is rebuilt. Anything kept longer than one read, such as a citation or a saved search result, refers to the node by pod-tool, key and name, and finds it again by them. The id can't come from the data: records sync to every member of the pod, and any member could choose an id that collides with someone else's. A data record can also materialize into several nodes, and each needs its own id.
 
 #### Being replaced
