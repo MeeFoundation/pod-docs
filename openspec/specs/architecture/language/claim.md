@@ -10,7 +10,7 @@ A claim consists of:
 
 * An [Attribute](attribute.md) that holds the claim's data
 * [Mee Identity](mee-identity.md) of the claim's issuer
-* [Mee Identity](mee-identity.md) of the claim's subject
+* Who or what the claim is about: a member, named by their [Mee Identity](mee-identity.md), or anything else, named as [ADR-0021](../adr/0021-subject-creation-ux.md) describes
 * Proof of the issuance of the claim (e.g. a digital signature)
 
 ## Examples of Claims
