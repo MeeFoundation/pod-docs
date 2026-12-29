@@ -49,7 +49,7 @@ The crate SHALL read and write key events of KERI protocol version 2.00 whose bo
 - **THEN** it refuses the event as malformed, not as unsupported
 
 ### Requirement: The crate reads and writes the events, attachments and algorithms of the subset alone
-The crate SHALL read and write the events `icp`, `rot`, `ixn`, `dip`, `drt` and `rct`, and the attachments they carry in the subset: the controller's indexed signatures, the [witnesses](../../../../architecture/language/witness.md)' indexed signatures, non-transferable [receipt](../../../../architecture/language/receipt.md) couples, and the seal source couple that names a delegator's approving event. The seals SHALL be the [digest seal](../../../../architecture/language/digest-seal.md) and the [key event seal](../../../../architecture/language/key-event-seal.md). The key types SHALL be Ed25519 and P-256 (ECDSA over secp256r1), transferable and non-transferable, and ML-DSA-65 (FIPS 204, pure, with an empty context), transferable alone, with their signatures in plain, indexed and dual-indexed form, and the one digest SHALL be Blake3-256. Every other event type, attachment, seal, key type, signature type and digest type SHALL be refused as unsupported.
+The crate SHALL read and write the events `icp`, `rot`, `ixn`, `dip`, `drt` and `rct`, and the attachments they carry in the subset: the controller's indexed signatures, the [witnesses](../../../../architecture/language/witness.md)' indexed signatures, non-transferable [receipt](../../../../architecture/language/receipt.md) couples, and the seal source couple that names a delegator's approving event. The seals SHALL be the [digest seal](../../../../architecture/language/digest-seal.md) and the [key event seal](../../../../architecture/language/key-event-seal.md). The key types SHALL be Ed25519, P-256 (ECDSA over secp256r1) and ML-DSA-65 (FIPS 204, pure, with an empty context), each transferable and non-transferable, with their signatures in plain, indexed and dual-indexed form, and the one digest SHALL be Blake3-256. Every other event type, attachment, seal, key type, signature type and digest type SHALL be refused as unsupported.
 
 **Example:** codes the crate meets in a [KEL](../../../../architecture/language/kel.md), and what it does with each.
 
@@ -61,9 +61,9 @@ The crate SHALL read and write the events `icp`, `rot`, `ixn`, `dip`, `drt` and 
 | `E` in a signature group | P-256 signature, same index in both key lists | read |
 | `2E` | P-256 signature, dual-indexed | read |
 | `2AAE` | ML-DSA-65 key, transferable, 2,608 characters | read |
+| `2AAD` | ML-DSA-65 key, non-transferable, 2,608 characters | read |
 | `0G` | ML-DSA-65 signature, same index in both key lists, 4,416 characters | read |
 | `3G` | ML-DSA-65 signature, dual-indexed, 4,420 characters | read |
-| `2AAD` | ML-DSA-65 key, non-transferable | refused as unsupported |
 | `E` as a digest | Blake3-256 | read |
 | `1AAB` | secp256k1 key | refused as unsupported |
 | `I` as a digest | SHA2-256 | refused as unsupported |
@@ -144,7 +144,7 @@ An event the crate reads SHALL encode back to the same bytes, and an event whose
 - **THEN** the crate refuses to build it
 
 ### Requirement: An event's prefix keeps the rules keripy checks as it reads the event
-The crate SHALL refuse as invalid, as it reads the event and before any key state, an event whose prefix breaks a rule keripy checks as it reads an event: a prefix under a code no AID takes, which within the subset is every code but `D`, `B`, `1AAJ`, `1AAI`, `2AAE` and `E`; a delegated inception or delegated rotation whose prefix is not self-addressing; an inception or delegated inception under a basic prefix that does not list that prefix as its one key under a current threshold of 1; an establishment event under a non-transferable prefix that lists a next-key digest, a witness or a seal; and a delegated inception whose delegator is under a code no AID takes. An event the crate builds SHALL keep these rules, since it reads back as itself.
+The crate SHALL refuse as invalid, as it reads the event and before any key state, an event whose prefix breaks a rule keripy checks as it reads an event: a prefix under a code no AID takes, which within the subset is every code but `D`, `B`, `1AAJ`, `1AAI` and `E`, an ML-DSA-65 key being refused as unsupported instead; a delegated inception or delegated rotation whose prefix is not self-addressing; an inception or delegated inception under a basic prefix that does not list that prefix as its one key under a current threshold of 1; an establishment event under a non-transferable prefix that lists a next-key digest, a witness or a seal; and a delegated inception whose delegator is under a code no AID takes. An event the crate builds SHALL keep these rules, since it reads back as itself.
 
 **Example:** keripy's inception from `test_kever`, the crate's inception under another key's basic prefix, and the inception of that key.
 
@@ -174,8 +174,31 @@ The crate SHALL refuse as invalid, as it reads the event and before any key stat
 - **WHEN** the crate reads the inception under a key's basic prefix that lists that key alone under a threshold of 1, a non-transferable one that lists no next-key digest, witness or seal, or a self-addressing delegated inception
 - **THEN** it reads the event
 
+### Requirement: An ML-DSA-65 key is no AID of a controller
+The crate SHALL refuse as unsupported, as it reads the event, one whose own AID, whose delegator's AID or whose key event seal's AID is an ML-DSA-65 key, under `2AAE` or `2AAD`. keripy reads such an event and cannot store it: the AID takes 2,608 characters, and a key of keripy's database takes at most 511. An identity of the platform is self-addressing, so none has such an AID. A key list SHALL take an ML-DSA-65 key, and so SHALL a witness list, where the witness's AID is its key: keripy stores both beside the event.
+
+**Example:** inceptions that name one ML-DSA-65 key `2AAE…`, and the same key as `2AAD…`.
+
+| the inception | keripy | the crate |
+|---|---|---|
+| under the self-addressing AID `E…`, `2AAE…` in its key list and `2AAD…` in its witness list | reads and stores it | reads it |
+| under the AID `2AAE…`, its one key | reads it and fails to store it | refuses it as unsupported |
+| under the AID `2AAD…`, its one key, committing to no next key | reads it and fails to store it | refuses it as unsupported |
+
+#### Scenario: An AID that is an ML-DSA-65 key is unsupported
+- **WHEN** the crate reads an inception whose AID is its one current key, an ML-DSA-65 key under `2AAE` or `2AAD`
+- **THEN** it refuses the event as unsupported, where the same inception under an Ed25519 key is read
+
+#### Scenario: A delegator or a sealed AID that is an ML-DSA-65 key is unsupported
+- **WHEN** the crate reads a delegated inception whose delegator is an ML-DSA-65 key, or an event whose key event seal names one as its AID
+- **THEN** it refuses the event as unsupported
+
+#### Scenario: A witness whose AID is an ML-DSA-65 key is read
+- **WHEN** the crate reads an inception under a self-addressing AID that lists a witness under `2AAD`
+- **THEN** it reads the event
+
 ### Requirement: A field keripy types as it reads holds a primitive of its kind
-The crate SHALL refuse as malformed, as it reads a message, one whose field holds a primitive of another kind than keripy takes there as it reads: a prior digest, the content of a digest seal and the SAID of a key event seal or of a seal source couple that is no digest; the AID of a key event seal under a code no AID takes; and the receiptor of a receipt couple that is no key. Within the subset a digest is `E` and a key is `D`, `B`, `1AAJ`, `1AAI` or `2AAE`. An event the crate builds SHALL keep these kinds, since it reads back as itself.
+The crate SHALL refuse as malformed, as it reads a message, one whose field holds a primitive of another kind than keripy takes there as it reads: a prior digest, the content of a digest seal and the SAID of a key event seal or of a seal source couple that is no digest; the AID of a key event seal under a code no AID takes; and the receiptor of a receipt couple that is no key. Within the subset a digest is `E` and a key is `D`, `B`, `1AAJ`, `1AAI`, `2AAE` or `2AAD`. An event the crate builds SHALL keep these kinds, since it reads back as itself.
 
 **Example:** inceptions and a rotation of the crate's, each read once with its fields of their kinds and once with one field swapped for a `B` key, which is as long as a digest.
 

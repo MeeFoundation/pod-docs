@@ -93,6 +93,7 @@ What kerita does that no section of the KERI specification defines:
 - refusals are kept apart: malformed, unsupported, invalid, over the limit;
 - a read event is written back to its bytes, or refused;
 - a prefix's rules are checked as the event is read;
+- an AID of a controller that is an ML-DSA-65 key is refused as unsupported, since keripy reads it and cannot store it;
 - conformance with keripy is checked in both directions, on a committed corpus;
 - every parser entry point is fuzzed, and a crash is kept as a corpus case;
 - an annotator renders an event field by field and names the first field that differs from keripy's.

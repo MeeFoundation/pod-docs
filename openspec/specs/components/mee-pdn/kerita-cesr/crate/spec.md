@@ -79,7 +79,7 @@ What kerita-cesr does that no section of the CESR specification defines:
 
 - a code outside the subset is answered as unsupported, apart from malformed;
 - the P-256 indexed signatures `E`, `F`, `2E` and `2F`, which section 11.4.3 lacks, are read and written as keripy reads and writes them;
-- the ML-DSA-65 key `2AAE`, plain signature `1AAV` and indexed signatures `0G`, `0H`, `3G` and `3H`, which sections 11.4.2 and 11.4.3 lack, are read and written as keripy reads and writes them, and the signatures verified as FIPS 204 defines, pure and with an empty context;
+- the ML-DSA-65 keys `2AAE`, transferable, and `2AAD`, non-transferable, plain signature `1AAV` and indexed signatures `0G`, `0H`, `3G` and `3H`, which sections 11.4.2 and 11.4.3 lack, are read and written as keripy reads and writes them, and the signatures verified as FIPS 204 defines, pure and with an empty context;
 - non-zero pad bits and lead bytes are refused;
 - a primitive carrying Base64 padding `=` is refused;
 - a P-256 signature verifies with either S value;

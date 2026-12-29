@@ -38,7 +38,8 @@ The inception of an identity SHALL be an `icp` that sets the trait `EO`, under a
 | the same without `EO` | refused: no establishment-only trait |
 | the same as a `dip` naming a delegator | refused: a delegated event |
 | `icp`, `EO`, phone key 0 and laptop key 0 at 1/2 each | refused: an inception has one current key |
-| `icp`, `EO`, phone key 0 as the AID | refused: an AID that is not the inception's SAID |
+| `icp`, `EO`, an Ed25519 key as the AID and the one current key | refused: an AID that is not the inception's SAID |
+| `icp`, `EO`, phone key 0 as the AID | refused by `kerita` as unsupported: an ML-DSA-65 key is no AID |
 
 #### Scenario: An inception with the trait and one key is accepted
 - **WHEN** an `icp` sets `EO` and lists one current key at weight 1, and passes every other rule
@@ -49,7 +50,7 @@ The inception of an identity SHALL be an `icp` that sets the trait `EO`, under a
 - **THEN** the crate refuses it
 
 #### Scenario: An inception under its key as its AID is refused
-- **WHEN** an inception names its one current key as its AID, under the count 1 as its threshold, which `kerita` accepts
+- **WHEN** an inception names its one current key, an Ed25519 key, as its AID, under the count 1 as its threshold, which `kerita` accepts
 - **THEN** the crate refuses it
 
 #### Scenario: A delegated rotation is refused
@@ -176,17 +177,17 @@ A role statement SHALL list at most 32 devices and SHALL list no record key in 2
 - **WHEN** a rotation drops a device, and a later rotation lists that device's record key
 - **THEN** the crate refuses the later rotation, and a fold of the stored KEL refuses it too
 
-### Requirement: A device's keys are ML-DSA-65 keys
-The inception's current key, and every current key of a rotation that exposes a digest whose role is a device, SHALL be an ML-DSA-65 key (FIPS 204) under `2AAE`. A device's record key is one by the role statement's form. The crate SHALL refuse an event that carries a device's key of another type. The rule reads a key's type: where the key is held is no part of an event.
+### Requirement: Every current key is an ML-DSA-65 key
+Every current key of an establishment event SHALL be an ML-DSA-65 key (FIPS 204) under `2AAE`, whatever role the digest it exposes has: a device, the external co-signer, recovery by paper or by the service. A device's record key is one by the role statement's form. The crate SHALL refuse an event that carries a current key of another type. A next key's type shows only when a rotation exposes it: until then the event holds its digest alone, so a digest of a key of another type is accepted, and the rotation that exposes it is refused. The rule reads a key's type: where the key is held is no part of an event.
 
 **Example:** rotation 2 of Alice's KEL, signed by her phone and her laptop.
 
 | the keys | outcome |
 |---|---|
 | phone key 2 and laptop key 1, both ML-DSA-65 | accepted |
-| laptop key 1 a P-256 key, committed by its digest in rotation 1 | refused: a device's key of another type |
-| the paper's key an Ed25519 key, in a recovery rotation | accepted: the rule names devices |
-| the inception's current key a P-256 key | refused: a device's key of another type |
+| laptop key 1 a P-256 key, committed by its digest in rotation 1 | refused: a current key of another type |
+| in the laptop's place, a co-signer's P-256 key or the recovery service's Ed25519 key, committed in rotation 1 | refused: a current key of another type |
+| the inception's current key a P-256 key | refused: a current key of another type |
 
 #### Scenario: A P-256 inception key is refused
 - **WHEN** an inception lists a P-256 key as its one current key, signed by that key
@@ -196,33 +197,33 @@ The inception's current key, and every current key of a rotation that exposes a 
 - **WHEN** a rotation's signer exposes a device's digest with a P-256 key that matches the digest
 - **THEN** the crate refuses the rotation, where `kerita` accepts it
 
-#### Scenario: An Ed25519 recovery key is accepted
-- **WHEN** a recovery rotation is signed by an Ed25519 key that matches the paper's digest
-- **THEN** the crate does not refuse it under this rule
+#### Scenario: A recovery key or a co-signer's key of another type is refused
+- **WHEN** a rotation is signed by an Ed25519 key that matches the recovery service's digest, or by a P-256 key that matches the co-signer's
+- **THEN** the crate refuses the rotation, where `kerita` accepts it, and accepts the same rotation under an ML-DSA-65 key
 
-### Requirement: An event lists at least 3 witnesses under non-transferable AIDs, with a majority as its threshold
-The witness list an establishment event sets SHALL hold at least 3 witnesses, each under a non-transferable code, `B` or `1AAI`, and the event's witness threshold SHALL be a majority of that list: the smallest count above half. The crate SHALL refuse an event that breaks any of these.
+### Requirement: An event lists at least 3 witnesses under non-transferable ML-DSA-65 keys, with a majority as its threshold
+The witness list an establishment event sets SHALL hold at least 3 witnesses, each under a non-transferable ML-DSA-65 key, `2AAD`, and the event's witness threshold SHALL be a majority of that list: the smallest count above half. The crate SHALL refuse an event that breaks any of these.
 
 **Example:** establishment events of Alice's KEL.
 
 | the list the event sets | witness threshold | outcome |
 |---|---|---|
-| 3 witnesses under `B` | 2 | accepted |
-| 5 witnesses under `B` | 3 | accepted |
-| 4 witnesses under `B` | 3 | accepted |
-| 2 witnesses under `B` and a P-256 one under `1AAI` | 2 | accepted |
-| 3 witnesses under `B` | 3 | refused: a threshold other than a majority |
-| 3 witnesses under `B` | 1 | refused: a threshold other than a majority |
-| 2 witnesses under `B` | 2 | refused: fewer than 3 witnesses |
-| 2 witnesses under `B` and one under `D` | 2 | refused: a witness under a transferable code |
+| 3 witnesses under `2AAD` | 2 | accepted |
+| 5 witnesses under `2AAD` | 3 | accepted |
+| 4 witnesses under `2AAD` | 3 | accepted |
+| 3 witnesses under `2AAD` | 3 | refused: a threshold other than a majority |
+| 3 witnesses under `2AAD` | 1 | refused: a threshold other than a majority |
+| 2 witnesses under `2AAD` | 2 | refused: fewer than 3 witnesses |
+| 2 witnesses under `2AAD` and an Ed25519 one under `B`, or a P-256 one under `1AAI` | 2 | refused: a witness under another code |
+| 2 witnesses under `2AAD` and one under `2AAE`, the transferable code | 2 | refused: a witness under another code |
 
 #### Scenario: Three witnesses with threshold 2 are accepted
-- **WHEN** an event sets a list of 3 witnesses under `B` with witness threshold 2
+- **WHEN** an event sets a list of 3 witnesses under `2AAD` with witness threshold 2
 - **THEN** the crate does not refuse it under this rule
 
-#### Scenario: A P-256 witness under 1AAI is accepted
-- **WHEN** a rotation cuts 1 of 3 witnesses under `B` and adds a P-256 witness under `1AAI`, with witness threshold 2
-- **THEN** the crate does not refuse it under this rule
+#### Scenario: A witness under a key of another type is refused
+- **WHEN** a rotation cuts 1 of 3 witnesses and adds an Ed25519 witness under `B` or a P-256 witness under `1AAI`, with witness threshold 2
+- **THEN** the crate refuses it, where `kerita` accepts it
 
 #### Scenario: A rotation that cuts to 2 witnesses is refused
 - **WHEN** a rotation cuts 1 of 3 witnesses and adds none
@@ -233,7 +234,7 @@ The witness list an establishment event sets SHALL hold at least 3 witnesses, ea
 - **THEN** the crate refuses it
 
 #### Scenario: A witness under a transferable code is refused
-- **WHEN** a rotation adds a witness whose prefix is under `D`
+- **WHEN** a rotation adds a witness whose prefix is an ML-DSA-65 key under `2AAE`
 - **THEN** the crate refuses it, where `kerita` accepts it
 
 ### Requirement: A KEL with its role statements stays within 67,108,864 bytes
