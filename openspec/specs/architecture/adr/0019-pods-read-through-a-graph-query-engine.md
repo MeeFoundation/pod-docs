@@ -11,7 +11,7 @@ This ADR holds the decision records about the graph query engine. DR-1 is the de
 * DR-2 settles a sentence of DR-1 that was read two ways: how updates reach the graph. On 2026-12-22 the team added that the engine starts materialization.
 * DR-3 replaces how a reader's partitions were fixed: the engine now holds each client's grant and enforces it.
 
-How pod-tools write, replace and remove their graph data is [ADR-0020](0020-pod-tools-write-replace-and-remove-their-own-graph-data.md).
+How pod-tools write, replace and remove their graph data is [ADR-0020](0020-pod-tools-write-replace-and-remove-their-own-graph-data.md). Search by meaning, and how it keeps to a client's grant, is [ADR-0029](0029-a-search-by-meaning-returns-only-what-its-reader-may-read.md).
 
 ## DR-1: Pods read pod data through a graph query engine
 
@@ -51,7 +51,7 @@ The graph query engine is the only way to the graph database:
 * **It depends on no pod-tool.** Pod-tools are consumers of that interface, not parts of the engine. The record store and the engine work with no pod-tool present, and a pod-tool is added or removed with no change to the engine.
 * **It keeps data apart in partitions,** and keeps every reader to the partitions it was granted. In the app a partition holds one pod's data; the engine gives a partition no other meaning. How the engine enforces the grant is DR-3.
 * **It answers queries.** It finds, counts and pages through the data by type, field, subject, pod-tool and partition, and reads the types the data is typed by.
-* **It searches by meaning.** It keeps indexes of texts with their vectors, and finds the texts nearest to a vector. It makes no vectors itself. Vectors are shared by every pod-tool of a pod and kept apart between pods. They are meant to be [private records](../language/private-record.md), synced only between the member's own devices, so that a new device doesn't compute them again ([ADR-0020](0020-pod-tools-write-replace-and-remove-their-own-graph-data.md)). No store for private records exists yet, so today each device makes its own. No pod-tool computes them. Whether a utility pod-tool that the member never sees will do it is left for later.
+* **It searches by meaning.** It keeps indexes of texts with their vectors, finds the texts nearest to a vector, and holds each search to the reader's grant. It makes no vectors itself ([ADR-0029](0029-a-search-by-meaning-returns-only-what-its-reader-may-read.md)).
 * **It writes no records.** Every update reaches the graph through the record store first (DR-2).
 * **It owns the graph database.** No code outside the engine opens the database or uses its query language; every use of the database is one of the engine's interfaces.
 
@@ -108,7 +108,7 @@ Two pathways for a change to reach a screen both make sense. In the first, the s
 This ADR doesn't decide how the engine handles concurrent work, and the problems are already real:
 
 * **Data in the graph that hasn't synced yet.** A device can hold graph data whose records haven't reached the member's other devices. What a reader may assume about such data is open.
-* **Reads waiting behind writes.** The chat load test measured this. A write holds the graph's one write lock for its whole duration, and every read waits behind it. The chat load test measured this with a chat written as one key and rewritten whole on every send: at about 5,000 messages, reading the newest 50 took about 1.5 minutes, against under 0.1 s with nothing writing. With one key per message, each write stays small and the same read takes about 0.12 s at 10,000 messages on a PC. A pod-tool that writes much under one key brings the wait back. How the engine lets reads and writes run at the same time is open.
+* **Reads waiting behind writes.** A write holds the graph's one write lock for its whole duration, and every read waits behind it. The chat load test measured this with a chat written as one key and rewritten whole on every send: at about 5,000 messages, reading the newest 50 took about 1.5 minutes, against under 0.1 s with nothing writing. With one key per message, each write stays small and the same read takes about 0.12 s at 10,000 messages on a PC. A pod-tool that writes much under one key brings the wait back. How the engine lets reads and writes run at the same time is open.
 
 ## DR-2: Every update reaches the graph from records that sync
 
@@ -176,12 +176,12 @@ The decision holds when every node in the graph can be traced to data records in
 
 #### Who starts materialization
 
-Two ways were open: the pod-tool reacts to the record store's update and calls the engine, or the engine receives the update and calls the pod-tool's materialization. Both start from the same events and end in the same graph. The team chose the second on 2026-12-22, so that one component is visibly responsible for materialization and a pod-tool carries less of the wiring. The [materialization interface spec](../../components/mee-pdn/graph-query-engine/materialization-interface/spec.md) says today that the engine calls no client; it changes when this is built.
+Two ways were open: the pod-tool reacts to the record store's update and calls the engine, or the engine receives the update and calls the pod-tool's materialization. Both start from the same events and end in the same graph. The team chose the second on 2026-12-22, so that one component is visibly responsible for materialization and a pod-tool carries less of the wiring.
 
 #### Open: how events are delivered
 
 * The types of events, how a pod-tool registers them and how a batch is shaped are not decided.
-* The record store offers no subscription in product builds today, so an app polls it. Whether it should offer one is open.
+* Whether the record store offers a subscription, or an app polls it, is open.
 * Events can be lost, for example from a full buffer. Catching up by revision (ADR-0020, DR-2) is what keeps the graph correct.
 
 ## DR-3: The engine keeps each client to the partitions it was granted
@@ -212,7 +212,7 @@ How does the engine keep each client to the partitions it may read?
 Chosen option: "The engine knows each client and its grant, and applies the grant to every query, like row-level security", because it is the only option in which a client cannot read beyond its grant.
 
 * **The engine knows its clients.** It keeps a registry of clients, knows which client a query comes from, and holds the partitions each client was granted. The app and the member still decide which partitions a client is granted, for example when the member grants an assistant five pods. The engine holds the grant and enforces it.
-* **Every query is held to the grant.** A query that names no partition reads all the client's granted partitions. A query may name fewer. A query that names a partition outside the grant fails with a permission error. It doesn't quietly return less.
+* **Every query is held to the grant.** A query that names no partition reads all the client's granted partitions. A query may name fewer. A query that names a partition outside the grant fails with a permission error. It doesn't quietly return less. A search by meaning is held to the grant in the same way ([ADR-0029](0029-a-search-by-meaning-returns-only-what-its-reader-may-read.md)).
 * **The mechanism is the engine's own.** No client sees it, changes it or goes around it.
 
 **Example:** Alice grants her assistant five of her ten pods. The assistant asks for her medication records and gets those of the five pods. It asks for pod "Rio" alone, one of the five, and gets that pod's records. It asks for pod "Taxes", which Alice did not grant, and gets a permission error.
@@ -227,10 +227,6 @@ Chosen option: "The engine knows each client and its grant, and applies the gran
 ### Validation
 
 The decision holds when a partition outside a client's grant contributes nothing to any of its reads, and a query naming such a partition fails with a permission error.
-
-A search by meaning is not yet held to grants: the vector index answers from every partition put into it. This is not built yet, and has to be before an assistant searches by meaning.
-
-* **Example:** Alice grants an assistant 5 of her 10 pods. A query of "Taxes", which is outside the grant, fails, while a search by meaning over one index of all 10 can return text from "Taxes".
 
 ### Pros and Cons of the Options
 
@@ -253,4 +249,4 @@ A search by meaning is not yet held to grants: the vector index answers from eve
 
 #### Open: one API for every kind of client?
 
-Whether pod-tools and the assistant query through the same API, or each kind of client gets its own, is open. It belongs to the assistant's work, which has not started, and this record holds under either.
+Whether pod-tools and the assistant query through the same API, or each kind of client gets its own, is open. It belongs to the assistant's work, and this record holds under either.

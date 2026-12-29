@@ -32,7 +32,7 @@ A new crate, `crates/pdn-witness`, holding what ADR-0017 gives the witness:
 ## Not settled here
 
 - **Whom the witness answers, and how.** Which requests carry a Merkle root, whether the witness answers a request that carries none, whether it serves an identity's KEL to devices of other identities, and over which transports devices reach it are open, and this change settles them before its design.
-- **The rest belongs to this change's design:** what the witness stores its state in, how a restore from a backup is kept from setting it back, the form a statement takes on the wire, the receipt form it sends and its key type.
+- **The rest belongs to this change's design:** what the witness stores its state in, how a restore from a backup is kept from setting it back, the form a statement takes on the wire, and the receipt form it sends.
 
 The receipt form decides what `kerita` gains. `kerita` verifies a receipt attached to the receipted event, as the witness's indexed signature or as a receipt couple, and reads an `rct`, but builds no receipt, since an event draft names no event to receipt. A receipt sent as an event of its own, `rct`, needs a function of `kerita` that builds it from the receipted event, with a vector of the crate's that keripy reads. A receipt sent as the witness's indexed signature attached to the receipted event needs nothing more of `kerita`. A receipt couple attached to the receipted event needs nothing more of `kerita` either, but a validator on keripy does not count it: keripy reads the couples attached to an event only once it accepts the event, so it holds back an event whose receipts are couples alone, and it counts the same couple only when it comes in an `rct`.
 

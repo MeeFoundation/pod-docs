@@ -9,7 +9,7 @@ Every scenario in this change's deltas is a test of `crates/pod-tools`, on a pod
 - [x] 1.1 ADR-0023: pod-tools that apps share ship in pod-engine
 - [x] 1.2 Deltas: mergeable-documents, notes, info
 - [ ] 1.3 ADR-0023, the three specs, the proposal and the design proofread by Max
-- [x] 1.4 The chat ADR, a starter record of ideas and requirements from past conversations, moved to the assistant work ([pod-docs#112](https://github.com/MeeFoundation/pod-docs/pull/112))
+- [x] 1.4 ADR-0024, chat, a starter record of ideas and requirements from past conversations, moved to the assistant work ([pod-docs#112](https://github.com/MeeFoundation/pod-docs/pull/112))
 - [x] 1.5 Deltas: chat; notes reflected into the graph
 - [ ] 1.6 The chat delta and the notes reflection proofread by Max
 
@@ -61,3 +61,12 @@ Every scenario in this change's deltas is a test of `crates/pod-tools`, on a pod
 - [x] 7.2 A claim and a message are keyed by their writer; a note's batch id names its writer (D3, D6, D8)
 - [x] 7.3 Info's registered version names the host's types (D6)
 - [x] 7.4 pod-agent adapted: its screens warn when a note changed while it was edited
+
+## 8. The review of 2026-12-29
+
+- [x] 8.1 Notes are marked a throwaway prototype; the shared vectors hold the rule on a batch's writer (D3)
+- [x] 8.2 A text over the bound is not saved, and a longer note is saved from all of it (D10)
+- [x] 8.3 A write that is written and not shown says so (D9)
+- [x] 8.4 Of one writer's messages under one id the first stands (D8)
+- [x] 8.5 A newer header counts every operation of its document (D9)
+- [x] 8.6 pod-agent adapted: its tests pass

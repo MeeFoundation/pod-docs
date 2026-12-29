@@ -1,10 +1,10 @@
 # Design
 
-> Proofread by Max
+> Proofread by Max. Changes made by Claude on 2026-12-29 await proofread.
 
 ## D1: The app keeps the `Graph`; a client gets a `Client`
 
-The application opens the graph and holds it. It grants a client partitions by name (`Graph::grant`) and hands it `Graph::client(name)`. A `Client` reads through handles held to the grant, writes the zones of its own name (`info`, and `info:subjects`), and announces events about its granted partitions. Grants live in memory: the app grants at start, and a graph opened again grants nothing until it does. The grant is checked on every query, so a revocation reaches handles already made. The application's own `Graph::handle` reads what it names: the app is the one that grants.
+The application opens the graph and holds it. It grants a client partitions by name (`Graph::grant`) and hands it `Graph::client(name)`. A `Client` reads through handles held to the grant, writes the zones of its own name (`info`, and `info:subjects`), and announces events about its granted partitions. Grants live in memory: the app grants at start, and a graph opened again grants nothing until it does. The grant is checked on every query, so a revocation reaches handles already made, and again under the write lock, so no write of the client lands after a revocation returns. The application's own `Graph::handle` reads what it names: the app is the one that grants.
 
 **Example:** the app grants chat the pod "Ginger", chat takes a handle on it, and the app revokes the grant.
 
@@ -21,7 +21,7 @@ The application opens the graph and holds it. It grants a client partitions by n
 
 ## D2: A materialization is code a client registers
 
-`Graph::register_materializer(kind, event_types, materializer)` keeps it in memory. `Graph::deliver(events)` calls, for each partition named, every materializer registered for one of the events' types, with the `Client` of its kind. An error of one does not stop the others. One materialization of a client runs in a partition at a time, under a lock the engine keeps for each pair. The engine starts no thread and owns no queue: it dispatches inside the caller's call, so it needs no async runtime.
+`Graph::register_materializer(kind, event_types, materializer)` keeps it in memory. `Graph::deliver(events)` calls, for each partition named, every materializer registered for one of the events' types, with the `Client` of its kind. An error of one does not stop the others. One materialization of a client runs in a partition at a time, under a lock the engine keeps for each pair, and the calls that wait for it share the next run. A materialization delivers no event. The engine starts no thread and owns no queue: it dispatches inside the caller's call, so it needs no async runtime.
 
 A producer is whoever calls `deliver`: the record store's adapter when records arrive, or a client after a write of its own.
 
@@ -38,6 +38,8 @@ A producer is whoever calls `deliver`: the record store's adapter when records a
   - **Cons:** the component responsible for materialization is not visible (review of 2026-12-22).
 - Leaving the order of runs to whoever delivers.
   - **Cons:** a run that read the records earlier can write after a later one, and take out what the later one wrote.
+- A run for every delivery, each waiting its turn.
+  - **Cons:** a host that delivers every second queues runs faster than a phone with a long chat finishes them.
 
 ## D3: The version is part of the registration
 
@@ -66,3 +68,22 @@ Catch-up compares revisions, so a key without one is written again at the next s
 
 - Keeping the revision and reporting what was left out.
   - **Cons:** catch-up then never writes the key again.
+
+## D5: A search by meaning is a read through a handle
+
+`Handle::nearest` takes the name of an index, so a client searches without holding the index, and the search is held to the grant by the same check as a query (ADR-0029). A client searches within pods it names through `Client::handle_in`. The engine gives LadybugDB's vector search the set of entries the handle reads, and the nearest are picked from that set. Partition names are kept in the index as hex, since the filter is query text that takes no parameter.
+
+**Example:** an assistant granted "Ginger" asks for 3 texts from an index where 500 texts of "Travel" are all closer to its question.
+
+| the engine | the assistant gets |
+|---|---|
+| picks the 3 nearest among the texts of "Ginger" | 3 texts of "Ginger" |
+
+**Rejected alternatives:**
+
+- Searching the whole index and dropping what the handle does not read.
+  - **Cons:** the example above gets nothing, and asking for more until 3 are left has no bound.
+- One index for each partition.
+  - **Cons:** a search of 10 pods is 10 searches merged, and the owner of the index manages 10.
+- Handing a client the index object to search.
+  - **Cons:** the client could also add and remove entries, and would hold a part of the engine's internals.

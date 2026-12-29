@@ -42,7 +42,7 @@ A client SHALL write its data under keys of its own choosing, one zone at a time
 
 ### Requirement: A client reads what its zone holds
 
-The keys a zone holds SHALL be read by naming its kind and its partition, each key with the revision it was written with, where it was written with one, and no key of another zone. A revision is the client's own string, and the engine stores it as given and gives it no meaning. A key of which the engine stored less than was written, because a part did not fit or the database refused it, SHALL keep no revision, so a client comparing revisions writes it again. The graph is kept across restarts ([storage](../storage/spec.md)), so this is how a client brings its zone in step with its data after a start: it writes the keys whose revision moved, and removes the keys it no longer holds.
+The keys a zone holds SHALL be read by naming its kind and its partition, each key with the revision it was written with, where it was written with one, and no key of another zone. A revision is the client's own string, and the engine stores it as given and gives it no meaning. The engine authenticates no caller: a `Client` is held to its name and its grant, and whoever holds the `Graph` is held to neither and reads any zone by naming its kind. A key of which the engine stored less than was written, because a part did not fit or the database refused it, SHALL keep no revision, so a client comparing revisions writes it again. The graph is kept across restarts ([storage](../storage/spec.md)), so this is how a client brings its zone in step with its data after a start: it writes the keys whose revision moved, and removes the keys it no longer holds.
 
 **Example:** after a restart, the notes pod-tool of "Ginger" holds `n1` at revision 4 and `n3` at revision 1. The graph holds `n1` at revision 3 and `n2` at revision 2. The pod-tool writes `n1` and `n3`, and removes `n2`.
 
@@ -60,7 +60,7 @@ The keys a zone holds SHALL be read by naming its kind and its partition, each k
 
 Every write SHALL name the partition it is in, and the engine SHALL give a partition no meaning beyond keeping it apart from the others: it does no sync and knows no members. What partitions stand for is the application's: a pod each, a person's private data, or one partition for everything. The engine's interface MAY call its partitions pods. The unit of access is the partition: the engine SHALL hold which partitions each client is granted and keep the client to them, and SHALL have no access rule on a node or a zone. Data some readers may not read SHALL be written to a partition they are not granted, or not written to the graph at all. The same key and name in two partitions SHALL be two nodes.
 
-**Example:** the app gives each pod a partition of its own, and grants the chat pod-tool the partitions of the pods Alice is in.
+**Example:** the app gives each pod a partition of its own, and grants the chat pod-tool the partitions of the pods Alice is in. The product has no direct messages, so no node of a pod is for some of its members alone ([why](https://github.com/MeeFoundation/elepod-ontologies/blob/main/notes/2026-11-27-no-direct-messages.md)); data that were would go into a partition of its own, granted only to the clients made for it. A pod-tool that keeps some of its data from the pod's other pod-tools does not write it to the graph.
 
 #### Scenario: The same name in two partitions is two nodes
 
@@ -139,9 +139,9 @@ A client SHALL register with a graph before it writes to it, with its kind, its 
 
 ### Requirement: The engine calls the materializations registered for an event
 
-A client MAY register a materialization for event types. An event names its type and a partition. It is a notice to the engine that something changed, and is unrelated to a pod's membership events. When events are delivered to the engine, it SHALL call every materialization registered for one of their types, once for each partition those events name that its client is granted, with those events and a `Client` of the materialization's kind. It SHALL call none for an event of a type nothing registered for. A materialization that fails SHALL NOT keep the others from being called, and its failure SHALL be returned to whoever delivered the events. The engine SHALL run one materialization at a time for each client and partition: a call waits while an earlier one for the same client and partition runs, so an older read of the client's data never writes over a newer one. A call for another client or partition does not wait for it. A materialization SHALL NOT, while it runs, deliver an event that calls it again for the same partition, since that call would wait for the run it is inside. Unregistering a client SHALL drop its materialization. The engine SHALL NOT know where an event comes from: a record store's adapter delivers one when records arrive, and a client delivers one after a write of its own.
+A client MAY register a materialization for event types. An event names its type and a partition. It is a notice to the engine that something changed, and is unrelated to a pod's membership events. When events are delivered to the engine, it SHALL call every materialization registered for one of their types, once for each partition those events name that its client is granted, with those events and a `Client` of the materialization's kind. It SHALL call none for an event of a type nothing registered for. A materialization that fails SHALL NOT keep the others from being called, and its failure SHALL be returned to whoever delivered the events. The engine SHALL run one materialization at a time for each client and partition, so an older read of the client's data never writes over a newer one. A call that comes while a run for the same client and partition goes on waits for it. All the calls that wait share one next run, which is given their events and whose result each of them gets. A call for another client or partition does not wait. A materialization SHALL deliver no event, and the `Client` it is given refuses one, since two materializations that deliver to each other would wait for each other for ever. Unregistering a client SHALL drop its materialization. The engine SHALL NOT know where an event comes from: a record store's adapter delivers one when records arrive, and a client delivers one after a write of its own.
 
-**Example:** Bob's note reaches Alice's phone. The app delivers `records-changed` for the pod "Ginger", and the engine calls the materializations of notes, chat and Info for "Ginger". A second delivery that comes while notes still materializes "Ginger" calls notes again once that run returns.
+**Example:** Bob's note reaches Alice's phone. The app delivers `records-changed` for the pod "Ginger", and the engine calls the materializations of notes, chat and Info for "Ginger". Deliveries that come while notes still materializes "Ginger" call notes once more, after that run returns.
 
 #### Scenario: An event calls the materializations of its type
 
@@ -152,6 +152,16 @@ A client MAY register a materialization for event types. An event names its type
 
 - **WHEN** `chat`'s materialization of "Ginger" is running and `records-changed` for "Ginger" is delivered again
 - **THEN** the second run starts after the first returns, while a run for "Travel" starts without waiting
+
+#### Scenario: Deliveries during a run give one next run
+
+- **WHEN** `chat`'s materialization of "Ginger" is running and 4 more deliveries for "Ginger" come
+- **THEN** one more run starts after the first returns, is given their events, and each of the 4 deliveries gets its result
+
+#### Scenario: A materialization delivers nothing
+
+- **WHEN** a materialization delivers an event through the `Client` it is given
+- **THEN** the delivery is refused, and nothing is called
 
 #### Scenario: One failure does not stop the others
 
@@ -165,7 +175,7 @@ A client MAY register a materialization for event types. An event names its type
 
 ### Requirement: A client writes and announces only within its grant
 
-A `Client` SHALL write and remove keys only of the zones of its own name, which are its kind and the kinds under it (`info`, `info:subjects`), and only in partitions it is granted, and SHALL deliver events only for partitions it is granted. Anything else SHALL be refused with a permission error, and change nothing.
+A `Client` SHALL write and remove keys only of the zones of its own name, which are its kind and the kinds under it (`info`, `info:subjects`), and only in partitions it is granted, and SHALL deliver events only for partitions it is granted. Anything else SHALL be refused with a permission error, and change nothing. Once a grant is taken back, no write of that client SHALL land in the partition: a write under way is done before the revocation returns, and one that waits behind it is refused. The `Client` a materialization is given SHALL write only while the registration it was made for stands, so a run that goes on after its kind is unregistered writes nothing, even where the kind has registered again.
 
 **Example:** the chat pod-tool is granted "Ginger". Its write into "Ginger" lands; its write into "Taxes", or into the zone `notes`, is refused.
 
@@ -173,3 +183,13 @@ A `Client` SHALL write and remove keys only of the zones of its own name, which 
 
 - **WHEN** a client granted "Ginger" writes into "Travel"
 - **THEN** it gets a permission error and "Travel" holds nothing of it
+
+#### Scenario: Nothing is written after a revocation
+
+- **WHEN** a client writes into "Ginger" after its grant has been revoked
+- **THEN** it gets a permission error, and "Ginger" holds what it held
+
+#### Scenario: A run of a registration that was left writes nothing
+
+- **WHEN** `notes` unregisters and registers again while its materialization runs, and that run then writes
+- **THEN** the write is refused, and the zone holds nothing of it

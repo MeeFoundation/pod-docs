@@ -25,7 +25,7 @@ Info SHALL place each claim as one record of the record store's claim kind, whos
 
 ### Requirement: A claim is checked before it is placed
 
-Info SHALL refuse a claim, and place nothing, when its type is not one a claim can carry, when its value does not fit its type's shape by the check the graph query engine makes, or when its id is already a claim in the pod. A claim made without an id SHALL be given a random one, of 64 random bits.
+Info SHALL refuse a claim, and place nothing, when its type is not one a claim can carry, when its value does not fit its type's shape by the check the graph query engine makes, or when a claim in the pod already has its id, another member's included, so that an id an unmodified app gives names one claim. A claim made without an id SHALL be given a random one, of 64 random bits.
 
 **Example:** Alice makes a claim about Ginger whose `medication` is a sentence rather than a list of medications. It is refused with the reason, and the pod holds no more records than before.
 
@@ -38,7 +38,7 @@ Info SHALL refuse a claim, and place nothing, when its type is not one a claim c
 
 Info SHALL write each claim the pod holds into its zone of the pod's partition, under its writer and its id as key (`<member>/<claim id>`) and its id as name, as a node of the claim's type with the claim's value, its writer as author, its time and its device, about its subject. One member's claim SHALL never stand in place of another's: an id names a claim only together with its issuer, and a find by id answers one claim for each member that issued one under it. A claim is not updated, so where one member's records hold one claim id, the first by time and then by record SHALL stand. Info SHALL write each subject into a zone of its own, under the subject's id, labelled and typed as the newest claim about it names it, of the default subject type where that type is no subject type. A key's revision SHALL be the record it stands on, and a key whose revision is unchanged SHALL NOT be written again. A key of a claim or of a subject that no claim record the pod holds stands for SHALL be removed, and a catch-up SHALL keep a claim made while it reads the records. A claim Info makes SHALL be reflected before the call returns, so its writer reads it at once; a claim another member made SHALL be reflected when Info is next materialized for the pod.
 
-**Example:** Alice claims that Ginger takes Clavamox. Once the record reaches Bob's phone and his Info catches up, Bob finds the claim about "ginger" in his own graph, written by Alice. Bob's claim about "  ginger " that Ginger takes Amoxil is about the same subject, which then carries 2 claims.
+**Example:** Alice claims that Ginger takes Clavamox. Once the record reaches Bob's phone and his Info catches up, Bob finds the claim about "ginger" in his own graph, written by Alice. Bob's claim about "  ginger " that Ginger takes Amoxil is about the same subject, which then carries 2 claims. Reusing Alice's subject this way is obsolete: see the note under [A subject is found by the name a person says](#requirement-a-subject-is-found-by-the-name-a-person-says).
 
 #### Scenario: A claim one member makes is read by the other
 
@@ -95,6 +95,8 @@ A claim's value in the graph SHALL be at most 65,536 bytes of JSON. A claim reco
 ### Requirement: A subject is found by the name a person says
 
 Info SHALL find the subject a person names by its id, or by its name with case and spacing ignored, among the subjects the pod's claims are about. Where no name matches, a find SHALL take a subject whose name contains the given one or is contained in it, for a name of 3 characters or more. A subject no claim is about yet SHALL be made with a random id and the name as given.
+
+**Obsolete:** a claim taking an existing subject because the two names match. [ADR-0021](https://github.com/MeeFoundation/pod-docs/pull/102), still proposed, replaces it with autocompletion: as Bob types "Gin" into a form, he is offered "Ginger (created by Alice)". He picks it, or types on without picking and gets a "Ginger" of his own, apart from Alice's. A member's own equal names stay one subject. No form infers a subject from how its name is written. Finding claims by name is not affected. Until autocompletion exists, the code still reuses the subject by name.
 
 **Example:** the pod's claims are about "Ginger the cat". A find about "Ginger" finds its claims; a claim about "ginger the cat" is about that subject; a claim about "Pepper" is about a new subject.
 

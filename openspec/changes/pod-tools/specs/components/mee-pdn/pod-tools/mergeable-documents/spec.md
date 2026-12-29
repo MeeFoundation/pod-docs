@@ -37,11 +37,16 @@ A pod-tool SHALL read and write a pod's records only through a data access layer
 
 ### Requirement: The engine materializes a pod-tool on the events of a pod
 
-A pod-tool SHALL register its version and its materialization with the graph query engine, and SHALL write the graph only through the client it is granted. A write of its own SHALL place or append the record, announce the pod-tool's event, and read back from the graph. Records that arrived SHALL reach the graph when the host delivers `records-changed` for their pod, with no other call.
+A pod-tool SHALL register its version and its materialization with the graph query engine, and SHALL write the graph only through the client it is granted. A write of its own SHALL place or append the record, announce the pod-tool's event, and read back from the graph. A failure after the record is written does not mean that it was not written: the pod-tool SHALL answer such a failure with an error that says the record is written, so the host does not write it again. Records that arrived SHALL reach the graph when the host delivers `records-changed` for their pod, with no other call.
 
 A pod-tool's catch-up is what its materialization runs: it brings the pod-tool's zone of one pod in line with the pod's records, writing what is new or changed and removing every key no record stands for. It SHALL read the keys its zone holds before it reads the records, so a key written between the two is kept. The graph may be behind the records, or made again, when a host starts, so a host SHALL deliver `records-changed` for every pod it grants once it has registered its pod-tools.
 
 **Example:** Bob's message arrives on Alice's phone. Her host delivers `records-changed` for the pod, the engine calls chat's materialization, and her chat window shows the message.
+
+#### Scenario: A message written and not shown says so
+
+- **WHEN** Alice sends a message, its record is written, and the graph then shows nothing of it
+- **THEN** the send answers that the message, named by its id, is written and not shown, and after a catch-up her window holds it once
 
 #### Scenario: An event materializes what arrived
 
@@ -55,9 +60,14 @@ A pod-tool's catch-up is what its materialization runs: it brings the pod-tool's
 
 ### Requirement: A newer version's records are counted, not dropped
 
-A record or operation of a newer version of a format SHALL be counted for its pod, apart from the malformed, so the host can tell the member there is content it does not show. The records beside it SHALL be read. A new kind of operation SHALL be written under a new format version, so an older reader counts it rather than taking it for malformed.
+A record or operation of a newer version of a format SHALL be counted for its pod, apart from the malformed, so the host can tell the member there is content it does not show. The records beside it SHALL be read. A new kind of operation SHALL be written under a new format version, so an older reader counts it rather than taking it for malformed. Every operation, the header included, SHALL be written under the oldest version of its format that can express it, so an older reader goes on reading all it can. Where the placer's header is of a newer version, every operation of the document SHALL be counted, since the reader shows none of them.
 
 **Example:** Bob's app is newer and writes a message in chat format 2. Alice's chat shows the other messages and counts 1 newer one.
+
+#### Scenario: A newer header counts every operation of its document
+
+- **WHEN** a note's header is of note format 3, one batch follows it, and notes materialize the pod
+- **THEN** no note is shown, and 2 newer operations are counted for the pod
 
 #### Scenario: A newer operation is counted and the rest are read
 
