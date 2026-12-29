@@ -98,6 +98,7 @@ So the graph's data has a lifecycle of its own, alongside the data records' life
 * It leaves when:
   - a data record is deleted, which leaves the record's tombstone in the record store;
   - a pod-tool is taken out of the app;
+  - the member leaves a pod, or is removed from it;
   - the app ships another registry of types, or the engine changes its own storage schema.
 * It has to survive failures: the app dies in the middle of a write, the disk fills up, power is lost and the graph's file is damaged, or a second process opens the same graph.
 
@@ -123,7 +124,7 @@ The engine knows nothing about the record store (ADR-0019, DR-2). So it can't te
 
 Chosen option: "Each pod-tool drives its own data's lifecycle by explicit calls, and the app drives what spans pod-tools", because only the pod-tool's side sees both its data records and what was written to the graph, and rewriting derived data from its source can't lose anything.
 
-The engine changes the graph only when a materialization or the app tells it to, and every write it accepts either completes fully or doesn't happen at all. The rest of this section follows the data through its life. It leaves out how a member leaving a pod, or a pod-tool being removed from one pod, reaches the graph; both need machinery of their own.
+The engine changes the graph only when a materialization or the app tells it to, and every write it accepts either completes fully or doesn't happen at all. The rest of this section follows the data through its life. It leaves out how a pod-tool being removed from one pod reaches the graph; that needs machinery of its own.
 
 **Example:** the life of one of Alice's notes on her phone, in the pod "Ginger".
 
@@ -160,6 +161,7 @@ The engine changes the graph only when a materialization or the app tells it to,
   | the app ships another registry of types, or the engine changes its storage schema | the graph is rebuilt empty, with every pod-tool still registered | the engine, when it opens the graph |
   | a text searched by meaning is deleted | its entry is removed from the search index | the code that added the entry |
   | a pod-tool leaves the app | its entries are removed, or the index is rebuilt | the app |
+  | the member leaves a pod, or is removed from it | everything from the pod is taken out of the graph and of every search index, in one call | the app |
 
 * **The search index keeps its own copy of each text.** Removing a node doesn't remove its index entry, so deleted text stays findable until its entry is removed. An index can't list its entries today, so the way to check one is to rebuild it.
 
@@ -186,6 +188,7 @@ The engine changes the graph only when a materialization or the app tells it to,
   | a bulk write fails, for example on a full disk | none of the bulk write's keys | the engine | the engine immediately writes the same keys one at a time |
   | part of a key can't be stored, or doesn't fit its ontology | the key without that part, marked to be written in full next time | the materialization, through the engine's report of what was left out | the next write of the key runs in full; a node that doesn't fit stays out until its pod-tool is fixed |
   | the app dies while the graph is being rebuilt for another registry | every registration, and no data | the engine, when it opens the graph | the engine finishes the rebuild, and every materialization writes its data again |
+  | the app dies while a pod is being removed | what the call had not reached yet of the pod; the graph goes last | the app, which finds data of a pod the member is no longer in | the app makes the call again |
   | the app dies while a search index is being written | every entry either whole or absent; an index cut short while being created opens empty | the index's owner | the owner adds its entries again |
   | power is lost or the storage fails, and the graph's file is damaged | files the engine can't read | the engine, which reports the graph as unavailable and leaves the files as they are | the app removes the graph and opens a new one; every materialization writes its data again |
   | the graph opens, but some reads fail | the graph as it is | each failing read is reported | open (see Open Questions) |
