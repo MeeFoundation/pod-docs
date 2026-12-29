@@ -38,11 +38,11 @@ Info SHALL refuse a claim, and place nothing, when its type is not one a claim c
 
 Info SHALL write each claim the pod holds into its zone of the pod's partition, under its writer and its id as key (`<member>/<claim id>`) and its id as name, as a node of the claim's type with the claim's value, its writer as author, its time and its device, about its subject. One member's claim SHALL never stand in place of another's: an id names a claim only together with its issuer, and a find by id answers one claim for each member that issued one under it. A claim is not updated, so where one member's records hold one claim id, the first by time and then by record SHALL stand. Info SHALL write each subject into a zone of its own, under the subject's id, labelled and typed as the newest claim about it names it, of the default subject type where that type is no subject type. A key's revision SHALL be the record it stands on, and a key whose revision is unchanged SHALL NOT be written again. A key of a claim or of a subject that no claim record the pod holds stands for SHALL be removed, and a catch-up SHALL keep a claim made while it reads the records. A claim Info makes SHALL be reflected before the call returns, so its writer reads it at once; a claim another member made SHALL be reflected when Info is next materialized for the pod.
 
-**Example:** Alice claims that Ginger takes Clavamox. Once the record reaches Bob's phone and his Info catches up, Bob finds the claim about "ginger" in his own graph, written by Alice. Bob's claim about "  ginger " that Ginger takes Amoxil is about the same subject, which then carries 2 claims. Reusing Alice's subject this way is obsolete: see the note under [A subject is found by the name a person says](#requirement-a-subject-is-found-by-the-name-a-person-says).
+**Example:** Alice claims that Ginger takes Clavamox. Once the record reaches Bob's phone and his Info catches up, Bob finds the claim about "ginger" in his own graph, written by Alice. Bob picks that Ginger and claims that Ginger takes Amoxil: the subject then carries 2 claims.
 
 #### Scenario: A claim one member makes is read by the other
 
-- **WHEN** Alice makes a claim about "Ginger", and Bob, a member of the pod with a graph of his own, catches up and then makes a claim about "  ginger "
+- **WHEN** Alice makes a claim about "Ginger", and Bob, a member of the pod with a graph of his own, catches up and then makes a claim on that subject, which he picks
 - **THEN** Bob finds Alice's claim about "ginger", written by Alice; his claim is about the same subject; and once Alice catches up, the subject carries 2 claims and a filter on the brand name finds Bob's claim alone
 
 #### Scenario: Of one member's records under one claim id the first stands
@@ -92,13 +92,24 @@ A claim's value in the graph SHALL be at most 65,536 bytes of JSON. A claim reco
 - **WHEN** a pod holds a claim record whose value is over 65,536 bytes, beside one within it, and Info catches up
 - **THEN** the graph holds the claim within the bound alone, and the other is reported as left out
 
-### Requirement: A subject is found by the name a person says
+### Requirement: A claim is about the subject its writer picked, or one of their own
 
-Info SHALL find the subject a person names by its id, or by its name with case and spacing ignored, among the subjects the pod's claims are about. Where no name matches, a find SHALL take a subject whose name contains the given one or is contained in it, for a name of 3 characters or more. A subject no claim is about yet SHALL be made with a random id and the name as given.
+A claim SHALL be about the subject its writer picked, by its id. A name typed without a pick SHALL give the writer's own subject of that name, and otherwise a new subject with a random id and the name as typed. A subject is the member's whose claim about it is the oldest, by the writer's clock. Another member's subject SHALL be taken only by a pick ([ADR-0021](../../../../architecture/adr/0021-subject-creation-ux.md)).
 
-**Obsolete:** a claim taking an existing subject because the two names match. [ADR-0021](https://github.com/MeeFoundation/pod-docs/pull/102), still proposed, replaces it with autocompletion: as Bob types "Gin" into a form, he is offered "Ginger (created by Alice)". He picks it, or types on without picking and gets a "Ginger" of his own, apart from Alice's. A member's own equal names stay one subject. No form infers a subject from how its name is written. Finding claims by name is not affected. Until autocompletion exists, the code still reuses the subject by name.
+Names are compared with case and spacing ignored. This is the working choice; taking a name exactly as typed is still open.
 
-**Example:** the pod's claims are about "Ginger the cat". A find about "Ginger" finds its claims; a claim about "ginger the cat" is about that subject; a claim about "Pepper" is about a new subject.
+**Example:** Alice claims that Ginger takes Clavamox. Bob types "Gin" and picks "Ginger (created by Alice)", so his claim is about her Ginger. Had he typed "Ginger" without picking, it would be about a Ginger of his own. Picking hers once does not make a "Ginger" he types later hers.
+
+#### Scenario: A typed name takes only the writer's own subject
+
+- **WHEN** Alice makes a claim about "Ginger", and Bob, who reads it, takes the subject for "  ginger " typed, claims on it and on Alice's picked one, and takes the subject for "GINGER"
+- **THEN** his first name gives a subject other than Alice's, his last gives that subject of his own, and "ginger" still gives Alice hers
+
+### Requirement: Claims are found by a subject's name
+
+Info SHALL find the subject a person names by its id, or by its name with case and spacing ignored, among the subjects the pod's claims are about, whoever named them. Where no name matches, a find SHALL take a subject whose name contains the given one or is contained in it, for a name of 3 characters or more.
+
+**Example:** the pod's claims are about "Ginger the cat". A find about "Ginger" finds its claims.
 
 #### Scenario: A subject is found by its name, or by part of it
 
