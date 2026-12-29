@@ -27,7 +27,7 @@ A new crate, `crates/pdn-keri`, over `kerita` alone among the workspace's crates
   - the inception sets the trait `EO`, takes its own SAID as its AID and has one current key at weight 1, and the KEL holds no delegated event;
   - the next-key digests of an event all differ;
   - a next-key digest carried forward keeps its role, and every next key carries its role's weight: 1/2 for a device, or 1 for the sole device of an identity without an external co-signer, 1/2 for the external co-signer, 1 for a recovery key, with at most one external co-signer;
-  - both thresholds are one clause of fractional weights, and the current keys of a rotation are exactly its signers, each at the weight the previous establishment event committed for it;
+  - both thresholds are one clause of fractional weights, and the current keys of a rotation are exactly its signers, each listed once and at the weight the previous establishment event committed for it;
   - a role statement lists at most 32 devices, no record key twice, and no record key that an earlier rotation dropped;
   - a device's key in the key set and its record key are P-256 keys (DR-2): the key of a device's slot is checked where an event carries it in the clear, as a current key, and the record key in the role statement;
   - a device that stays and does not sign keeps its next-key commitment (DR-12);

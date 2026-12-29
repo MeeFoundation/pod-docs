@@ -105,6 +105,8 @@ The threshold of an establishment event's current keys and that of its next keys
 ### Requirement: The current keys of a rotation are its signers, at the weights committed for them
 Every current key of a rotation SHALL sign the rotation and SHALL expose a next-key digest of the previous establishment event, and its weight in the rotation SHALL be the weight that event committed at that digest. A rotation that lacks the signature of one of its current keys SHALL wait for signatures, and a signature that exposes no digest SHALL count as no signature of a key under a commitment of the previous event. The crate SHALL refuse a rotation with a current key under no commitment of the previous event, whether or not that key has signed, since no signature would make it acceptable, and with a current key at another weight than its commitment's.
 
+A current key SHALL stand in the event once, and the crate SHALL refuse a rotation that lists one again, whether or not every copy has signed. A copy adds no weight, since `kerita` counts each digest a signature exposes once, and it brings one more signature to verify over a longer text: without the rule, one key listed 1,000 times is accepted after 1,000 checks. With it, a rotation lists no more current keys than the previous event has next-key digests.
+
 **Example:** rotation 2 of Alice's KEL, where rotation 1 committed phone key 2 and laptop key 1 at 1/2 each and the paper at 1.
 
 | current keys of rotation 2 | signed by | outcome |
@@ -113,6 +115,7 @@ Every current key of a rotation SHALL sign the rotation and SHALL expose a next-
 | the paper's key at 1 | the paper | accepted: a recovery rotation |
 | phone key 2 and laptop key 1 at 1/2 each | the phone alone | `kerita`'s verdict: waits for signatures |
 | phone key 2 at 1 | the phone | refused: another weight than its commitment's |
+| phone key 2, laptop key 1 and phone key 2 again, at 1/2 each | both, the phone twice | refused: a current key listed twice |
 | phone key 2, laptop key 1 and a key no commitment holds | all 3 | refused: a current key under no commitment |
 | phone key 2, laptop key 1 and a key no commitment holds | the phone and the laptop | refused: a current key under no commitment |
 
@@ -125,6 +128,10 @@ Rotation 3 lists the phone's, the laptop's and the tablet's keys. Signed by the 
 #### Scenario: A current key at another weight is refused
 - **WHEN** a rotation lists at weight 1 a key the previous event committed at 1/2
 - **THEN** the crate refuses it
+
+#### Scenario: A current key listed twice is refused
+- **WHEN** a rotation lists a device's key twice beside another device's, or the paper's key twice, and every copy has signed
+- **THEN** the crate refuses it, where `kerita` accepts it, and accepts the same rotation with each key once
 
 #### Scenario: A current key under no commitment is refused
 - **WHEN** a rotation lists a current key whose digest the previous event does not hold, signed by signers that meet both thresholds, once with that key's own signature and once without it
