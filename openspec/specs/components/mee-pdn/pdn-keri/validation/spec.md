@@ -240,6 +240,8 @@ The witness list an establishment event sets SHALL hold at least 3 witnesses, ea
 ### Requirement: A KEL with its role statements stays within 67,108,864 bytes
 The texts of a KEL's events, as their signatures cover them, and the texts of the role statements those events anchor SHALL sum to at most 67,108,864 bytes. Signatures and [receipts](../../../../architecture/language/receipt.md) SHALL stay outside the sum. The crate SHALL refuse the event that takes the sum past the limit, and the answer SHALL be the same whichever signatures and receipts the event's message carries. Folding a KEL SHALL take time near linear in its length, whatever its events list, since any peer may send one at the limit.
 
+The value is a starting point to develop and test against, not the result of a measurement: a preliminary estimate for ML-DSA-65 keys came to a little over 50 MB, and 67,108,864 bytes, 64 MiB, is a round number above it (ADR-0017, DR-13). It moves down if it proves too large and up if it proves too small. Signatures and receipts stay outside the sum because 2 devices can hold different receipts of the same events and would otherwise answer differently about one KEL. A KEL at the limit therefore takes more storage than the limit: about 203 MB for ordinary rotations of 2 devices under 3 witnesses. The number of events has no limit of its own, since the size bounds it: the shortest rotation, signed by a paper alone, takes 2,964 bytes with its role statement, so about 22,600 of them fit.
+
 **Example:** a rotation of 5,608 bytes with a role statement of 5,288 bytes, 10,896 in sum, after KELs of 2 lengths.
 
 | the KEL before it | the rotation's message | the sum | outcome |
