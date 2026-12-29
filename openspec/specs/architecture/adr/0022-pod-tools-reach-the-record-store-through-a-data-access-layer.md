@@ -1,6 +1,6 @@
 ---
 status: proposed
-date: 2026-12-22
+date: 2026-12-29
 ---
 # Pod-tools reach the record store through a data access layer
 

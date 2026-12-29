@@ -1,10 +1,10 @@
 ---
 status: proposed
-date: 2026-12-22
+date: 2026-12-29
 ---
 # Pod-tools: the makers of pod data, the drivers of its graph data's lifecycle, and versioned whole
 
-> proofread by Max. Changes made by Claude on 2026-12-29 await proofread.
+> proofread by Max
 
 This ADR holds the decision records about [pod-tools](../language/pod-tool.md). DR-1 to DR-3 were reviewed on 2026-12-18 and, with DR-4, on 2026-12-22. DR-5 was added on 2026-12-29. How a pod's data reaches the graph, and who may read which partition, are the graph query engine's records in [ADR-0019](0019-pods-read-through-a-graph-query-engine.md). How a pod-tool's records reach the record store is the data access layer, [ADR-0022](0022-pod-tools-reach-the-record-store-through-a-data-access-layer.md).
 
@@ -13,7 +13,7 @@ This ADR holds the decision records about [pod-tools](../language/pod-tool.md). 
 The records below name these components:
 
 * **app**: what a member installs, such as the Android app 1.234 on Alice's phone. It links pod-engine.
-* [**pod-engine**](../language/pod-engine.md): the library an app links. It ships the record store, the graph query engine and the pod-tools.
+* [**pod-engine**](../language/pod-engine.md): the library an app links. It ships the record store, the graph query engine and the pod-tools that apps share.
 * **graph query engine**: the part of pod-engine that holds the graph and materializes records into it ([ADR-0019](0019-pods-read-through-a-graph-query-engine.md)).
 
 They also use four kinds of data:
@@ -52,7 +52,7 @@ Who makes a pod's data?
 Chosen option: "Only pod-tools make a pod's data records", because then every data record has one maker that is responsible for it, and pod-engine carries data without producing any.
 
 * **Pod-engine makes no data records.** Every data record in the record store was written by a pod-tool, on behalf of a member.
-* **A pod-tool moves no data itself.** Pod-engine ships it, and it uses the record store and the graph query engine as their client. It writes its data records through the data access layer (ADR-0022), reads the pod's data from the graph through the graph query engine, and registers with the graph query engine the materialization that turns its data records into graph data. The engine calls that materialization when data records arrive (ADR-0019, DR-2). There is no other way into the graph.
+* **A pod-tool moves no data itself.** It uses the record store and the graph query engine as their client. It writes its data records through the data access layer (ADR-0022), reads the pod's data from the graph through the graph query engine, and registers with the graph query engine the materialization that turns its data records into graph data. The engine calls that materialization when data records arrive (ADR-0019, DR-2). There is no other way into the graph.
 * **The pod-tool decides its ontology.** The pod-tool, not the graph query engine, decides which types its data takes. The knowledge of the ontology that a materialization needs can live apart from its code, so the materialization stays small. Some of a pod-tool's types can come from the app, as Info's claim types do; they are then part of the version the pod-tool registers, so an app that changes them registers another version (DR-3).
 * **Pod-tools in one pod read each other's graph data.** Each node is marked with the pod-tool that made it, but the mark restricts nothing: any pod-tool in the pod can read it. Which versions of the other pod-tool's data a pod-tool reads is DR-4. Pods stay separate, because a pod-tool works in a pod through a client limited to that pod, which the graph query engine enforces (ADR-0019, DR-3).
 
@@ -83,7 +83,7 @@ The decision holds when no code in pod-engine outside a pod-tool writes a data r
 
 ### Open Questions
 
-* **Where private records live.** Whether they go in a pod of one member, in the store of the member's own identity data, or in a new store is open. So is whether pod-tools share one space for private data or each keeps its own; one shared space is the working hypothesis. Vectors from different models can't be searched together, so with a new model the old vectors are removed and computed again from the data.
+* **Where private records live.** Whether they go in a pod of one member, in the member's private metadata store, or in a new store is open. So is whether pod-tools share one space for private data or each keeps its own; one shared space is the working hypothesis. Vectors from different models can't be searched together, so with a new model the old vectors are removed and computed again from the data.
 
 ## DR-2: Pod-tools write, replace and remove their own graph data, and write it again from the records when it is lost
 
@@ -111,7 +111,7 @@ The engine knows nothing about the record store (ADR-0019, DR-2). So it can't te
 * The graph is derived. Every node was made from data records the record store still holds, so whatever the graph loses can be made again.
 * The engine can't see a pod-tool's data records, so only the pod-tool's side can tell what its part of the graph should hold.
 * A rule that guesses wrong is worse than no rule. A rule that removes data it misjudges loses that data, and nothing writes it again.
-* A failure must never leave a half-written key. After a crash, a key holds either its new content or its old content, never a mix, so the pod-tool can tell exactly what to write again.
+* A crash must never leave a half-written key. After a crash, a key holds either its new content or its old content, never a mix, so the pod-tool can tell exactly what to write again.
 * The pod-tools and the app are our own code. A pod-tool that breaks the lifecycle has a defect to fix in that pod-tool; the engine doesn't handle it. The records they read are not all their own: a record that arrives by sync was written on another device, possibly by a modified app.
 * Writing a pod-tool's data again is affordable at today's data sizes.
 
@@ -124,7 +124,7 @@ The engine knows nothing about the record store (ADR-0019, DR-2). So it can't te
 
 Chosen option: "Each pod-tool drives its own data's lifecycle by explicit calls, and the app drives what spans pod-tools", because only the pod-tool's side sees both its data records and what was written to the graph, and rewriting derived data from its source can't lose anything.
 
-The engine changes the graph only when a materialization or the app tells it to, and every write it accepts either completes fully or doesn't happen at all. The rest of this section follows the data through its life. It leaves out how a pod-tool being removed from one pod reaches the graph; that needs machinery of its own.
+The engine changes the graph only when a materialization or the app tells it to, and every write it accepts either completes fully or doesn't happen at all, except that it leaves out of a key what can't be stored. The rest of this section follows the data through its life. It leaves out how a pod-tool being removed from one pod reaches the graph; that needs machinery of its own.
 
 **Example:** the life of one of Alice's notes on her phone, in the pod "Ginger".
 
@@ -170,7 +170,7 @@ The engine changes the graph only when a materialization or the app tells it to,
 
 #### Surviving failures
 
-* **Every write either completes fully or doesn't happen.** After a failure or a crash, each of these is found either complete or not done at all:
+* **Every write either completes fully or doesn't happen.** After a failure or a crash, each of these is found either complete or not done at all, except that a key is written without any part of it that can't be stored:
   * writing or removing one key;
   * a bulk write, which loads many keys into an empty part of the graph at once;
   * clearing a pod-tool's data and unregistering it;

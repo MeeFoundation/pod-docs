@@ -1,6 +1,6 @@
 ---
 status: proposed
-date: 2026-12-23
+date: 2026-12-29
 ---
 # Pod-tools that apps share ship in pod-engine
 
@@ -14,7 +14,7 @@ Alice and Bob may read the same pod through different apps. If each app carried 
 
 A pod-tool that more than one app uses is part of [pod-engine](../language/pod-engine.md), which every app links.
 
-* It owns its records' format and merges on every reader. The record store and the pods service learn no format.
+* It owns what its records hold and how that merges on every reader; how they are stored is the data access layer's ([ADR-0022](0022-pod-tools-reach-the-record-store-through-a-data-access-layer.md)). The record store and the pods service learn no format.
 * Screens, model tools and permissions stay the app's.
 * A pod-tool that only one app uses can stay in that app.
 

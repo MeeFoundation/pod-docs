@@ -1,12 +1,12 @@
 ---
 status: proposed
-date: 2026-12-22
+date: 2026-12-29
 ---
 # The graph query engine: how pods read pod data, how updates reach the graph, and who reads which partitions
 
-> proofread by Max. Changes made by Claude on 2026-12-29 await proofread.
+> proofread by Max
 
-This ADR holds the decision records about the graph query engine. DR-1 is the decision this ADR recorded when it was accepted. DR-2 and DR-3 come from its review on 2026-12-18:
+This ADR holds the decision records about the graph query engine. DR-1 is this ADR's first decision. DR-2 and DR-3 come from its review on 2026-12-18:
 
 * DR-2 settles a sentence of DR-1 that was read two ways: how updates reach the graph. On 2026-12-22 the team added that the engine starts materialization.
 * DR-3 replaces how a reader's partitions were fixed: the engine now holds each client's grant and enforces it.
@@ -138,9 +138,9 @@ How does an update reach the graph?
 Chosen option: "Every update is registered in the record store first, and the graph follows from the record store", because it gives the graph one way in, the same for an update from the member and an update from sync.
 
 * **Graph data comes only from records that sync.** Nodes and relations come from data records, which sync through the record store. Vectors are made from data records and are meant to sync as private records between the member's own devices ([ADR-0020](0020-pod-tools-write-replace-and-remove-their-own-graph-data.md)). A pod-tool can keep other data elsewhere, but it may not put that data into the graph. This is a rule for how the engine is used, not something the engine makes impossible.
-* **The record store first.** An update from the member and an update from sync are both registered in the record store before anything reaches the graph. Materialization cannot tell where an update came from.
+* **The record store first.** An update from the member and an update from sync are both registered in the record store before anything reaches the graph. What materialization writes does not depend on where an update came from.
 * **The engine starts materialization.** A pod-tool registers its materialization with the engine. Updates reach the engine as typed events, one at a time or in batches, and the engine calls the materialization registered for the event's type. The materialization writes the graph through the engine's interface. It is the pod-tool's code, so what goes into the graph stays the pod-tool's decision.
-* **Whoever holds the data produces the events.** For the record store, an adapter turns its updates into events. An event is sent once the pod-tool can read what it announces, payload included. A pod-tool that keeps its synced data in another store brings its own producer.
+* **Whoever holds the data produces the events.** For the record store, an adapter turns its updates into events. An event is sent once the pod-tool can read what it announces, payload included. A pod-tool that keeps its synced data in another store brings its own producer. After a start, the app sends an event for each pod, so every materialization catches up, also into a graph that was made again.
 * **The engine does not know the record store.** It sees events and their types, never where they came from.
 * **Updates may come in batches.** One update may cover several keys. Each key is written whole, but the batch isn't written as one unit ([ADR-0020](0020-pod-tools-write-replace-and-remove-their-own-graph-data.md), DR-2).
 
