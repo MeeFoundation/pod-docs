@@ -4,7 +4,7 @@ date: 2026-12-22
 ---
 # The graph query engine: how pods read pod data, how updates reach the graph, and who reads which partitions
 
-> proofread by Max
+> proofread by Max. Changes made by Claude on 2026-12-29 await proofread.
 
 This ADR holds the decision records about the graph query engine. DR-1 is the decision this ADR recorded when it was accepted. DR-2 and DR-3 come from its review on 2026-12-18:
 
@@ -190,7 +190,7 @@ Two ways were open: the pod-tool reacts to the record store's update and calls t
 
 A partition is a tag on the data, not a database or a table of its own: every partition on a device lives in one graph, and the tag is checked on every access. Until now, the code that handed a reader its access fixed its partitions. A pod-tool declared at registration which partitions it reads, and was trusted, because pod-tools are our own code.
 
-Not every client will be a pod-tool of one pod. An assistant works across a member's pods and may send what it reads to a model outside the device. If the member granted it five pods of ten, it must not read the other five, whatever it asks for and whatever the code that registered it declared.
+A pod-tool is granted every pod it serves, but works in one at a time. An assistant works across a member's pods and may send what it reads to a model outside the device. If the member granted it five pods of ten, it must not read the other five, whatever it asks for and whatever the code that registered it declared.
 
 How does the engine keep each client to the partitions it may read?
 
@@ -212,21 +212,23 @@ How does the engine keep each client to the partitions it may read?
 Chosen option: "The engine knows each client and its grant, and applies the grant to every query, like row-level security", because it is the only option in which a client cannot read beyond its grant.
 
 * **The engine knows its clients.** It keeps a registry of clients, knows which client a query comes from, and holds the partitions each client was granted. The app and the member still decide which partitions a client is granted, for example when the member grants an assistant five pods. The engine holds the grant and enforces it.
-* **Every query is held to the grant.** A query that names no partition reads all the client's granted partitions. A query may name fewer. A query that names a partition outside the grant fails with a permission error. It doesn't quietly return less. A search by meaning is held to the grant in the same way ([ADR-0029](0029-a-search-by-meaning-returns-only-what-its-reader-may-read.md)).
+* **Every query is held to the grant.** A query that names no partition reads all the partitions its client reaches: the whole grant, or the one partition where the client is limited to it. A query may name fewer. A query that names a partition outside the grant fails with a permission error. It doesn't quietly return less. A search by meaning is held to the grant in the same way ([ADR-0029](0029-a-search-by-meaning-returns-only-what-its-reader-may-read.md)).
+* **Work in one pod reaches that pod alone.** A materialization, and a pod-tool's own work in a pod, go through a client limited to that pod's partition. The engine limits the client it gives a materialization to the partition of its events, and the app or the pod-tool limits a client the same way for other work in a pod. A limited client reads, writes and searches that partition alone, also where a query names no partition, and can't be widened. A client that works across pods, such as an assistant, keeps its whole grant.
 * **The mechanism is the engine's own.** No client sees it, changes it or goes around it.
 
-**Example:** Alice grants her assistant five of her ten pods. The assistant asks for her medication records and gets those of the five pods. It asks for pod "Rio" alone, one of the five, and gets that pod's records. It asks for pod "Taxes", which Alice did not grant, and gets a permission error.
+**Example:** Alice grants her assistant five of her ten pods. The assistant asks for her medication records and gets those of the five pods. It asks for pod "Rio" alone, one of the five, and gets that pod's records. It asks for pod "Taxes", which Alice did not grant, and gets a permission error. The chat pod-tool is granted all ten pods. While it materializes "Rio", its query that names no pod returns "Rio" alone, and one that names "Taxes" fails.
 
 ### Consequences
 
 * Good, because access is decided in one place, and a client with a mistaken query cannot read beyond its grant.
 * Good, because a client that wants a smaller scope asks for it, with no extra setup.
 * Bad, because the engine must know which client is calling, inside the app's own process.
+* Bad, because the limit covers only the graph and the search indexes. A pod-tool gets records from the app, past the engine.
 * Bad, because every query path needs a test that a partition outside the grant contributes nothing and that naming one fails.
 
 ### Validation
 
-The decision holds when a partition outside a client's grant contributes nothing to any of its reads, and a query naming such a partition fails with a permission error.
+The decision holds when a partition outside a client's grant contributes nothing to any of its reads, and a query naming such a partition fails with a permission error. It also needs a materialization to read and write nothing outside the partition of its events.
 
 ### Pros and Cons of the Options
 

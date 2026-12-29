@@ -4,7 +4,7 @@ date: 2026-12-22
 ---
 # Pod-tools: the makers of pod data, the drivers of its graph data's lifecycle, and versioned whole
 
-> proofread by Max
+> proofread by Max. Changes made by Claude on 2026-12-29 await proofread.
 
 This ADR holds the decision records about [pod-tools](../language/pod-tool.md). DR-1 to DR-3 were reviewed on 2026-12-18 and, with DR-4, on 2026-12-22. How a pod's data reaches the graph, and who may read which partition, are the graph query engine's records in [ADR-0019](0019-pods-read-through-a-graph-query-engine.md). How a pod-tool's records reach the record store is the data access layer, [ADR-0022](0022-pod-tools-reach-the-record-store-through-a-data-access-layer.md).
 
@@ -54,7 +54,7 @@ Chosen option: "Only pod-tools make a pod's data records", because then every da
 * **Pod-engine makes no data records.** Every data record in the record store was written by a pod-tool, on behalf of a member.
 * **A pod-tool moves no data itself.** Pod-engine ships it, and it uses the record store and the graph query engine as their client. It writes its data records through the data access layer (ADR-0022), reads the pod's data from the graph through the graph query engine, and registers with the graph query engine the materialization that turns its data records into graph data. The engine calls that materialization when data records arrive (ADR-0019, DR-2). There is no other way into the graph.
 * **The pod-tool decides its ontology.** The pod-tool, not the graph query engine, decides which types its data takes. The knowledge of the ontology that a materialization needs can live apart from its code, so the materialization stays small. Some of a pod-tool's types can come from the app, as Info's claim types do; they are then part of the version the pod-tool registers, so an app that changes them registers another version (DR-3).
-* **Pod-tools in one pod read each other's graph data.** Each node is marked with the pod-tool that made it, but the mark restricts nothing: any pod-tool in the pod can read it. Which versions of the other pod-tool's data a pod-tool reads is DR-4. Pods stay separate, because the graph query engine keeps each reader to its partitions (ADR-0019, DR-3).
+* **Pod-tools in one pod read each other's graph data.** Each node is marked with the pod-tool that made it, but the mark restricts nothing: any pod-tool in the pod can read it. Which versions of the other pod-tool's data a pod-tool reads is DR-4. Pods stay separate, because a pod-tool works in a pod through a client limited to that pod, which the graph query engine enforces (ADR-0019, DR-3).
 
 **Example:** Alice's notes pod-tool writes the note "flea treatment on the 3rd" as a data record in pod "Ginger". Its materialization writes the note into her graph, marked as the notes pod-tool's. Her calendar pod-tool in the same pod reads the note from the graph and offers a reminder for the 3rd. A pod-tool in her pod "Travel" doesn't see the note.
 
