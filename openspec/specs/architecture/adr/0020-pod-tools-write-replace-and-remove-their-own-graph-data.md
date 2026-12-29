@@ -22,7 +22,7 @@ They also use four kinds of data:
 |---|---|---|---|
 | [data records](../language/data-record.md) | what a pod-tool writes for the pod; the authoritative source of the pod's data | the pod's record store | to every member of the pod |
 | [graph data](../language/graph-data.md) | nodes and relations materialized from data records; what readers query | the graph on each device | never; each device materializes its own |
-| [private records](../language/private-record.md) | data that belongs to one member and is meant to be kept across that member's devices, such as vectors for search by meaning | a store of its own, not built yet | between the member's own devices, once built |
+| [private records](../language/private-record.md) | data that belongs to one member and is meant to be kept across that member's devices, such as vectors for search by meaning | a store of its own | between the member's own devices |
 | [tool-private data](../language/tool-private-data.md) | data a pod-tool or its materialization keeps for itself and doesn't put in the graph | no store of its own; it may live in memory | never |
 
 Tool-private data may turn out not to be needed. A pod-tool also reads its own data records, to materialize them and to edit a mergeable-document.
@@ -63,7 +63,7 @@ Chosen option: "Only pod-tools make a pod's data records", because then every da
 * Good, because every data record and every node can be traced to the pod-tool that made it.
 * Good, because pod-tools in one pod combine their data without any arrangement between them.
 * Bad, because anything pod-engine would derive for a pod has to be done by a pod-tool.
-* Neutral, because vectors for search by meaning are made outside any pod-tool today. Each device keeps its own in its search index, and they don't sync. Keeping them as private records, and whether a utility pod-tool that the member never sees should make them, is left for later.
+* Neutral, because this decision doesn't say whether a utility pod-tool that the member never sees should make the vectors for search by meaning.
 
 ### Validation
 
@@ -163,10 +163,10 @@ The engine changes the graph only when a materialization or the app tells it to,
   | a pod-tool leaves the app | its entries are removed, or the index is rebuilt | the app |
   | the member leaves a pod, or is removed from it | everything from the pod is taken out of the graph and of every search index, in one call | the app |
 
-* **The search index keeps its own copy of each text.** Removing a node doesn't remove its index entry, so deleted text stays findable until its entry is removed. An index can't list its entries today, so the way to check one is to rebuild it.
+* **The search index keeps its own copy of each text.** Removing a node doesn't remove its index entry, so deleted text stays findable until its entry is removed. An index can't list its entries, so the way to check one is to rebuild it.
 
 * **Unregistering removes only the registration.** A pod-tool that wants to leave no data behind either removes its keys first, or asks the engine to clear its data and unregister it in one step. A pod-tool that does neither leaves its data behind, and that is a defect in the pod-tool.
-* **The graph keeps no tombstone.** When the record store reads a data record as deleted, its materialization removes the record's nodes. If the record reads again, the materialization writes the key again. How records are deleted is the record store's decision ([ADR-0017](0017-keri-identity-layer.md), DR-17), and the record store deletes nothing yet. A key must not follow a record's id where a record is replaced by a new one, or every edit would change its node ids and break what refers to them.
+* **The graph keeps no tombstone.** When the record store reads a data record as deleted, its materialization removes the record's nodes. If the record reads again, the materialization writes the key again. How records are deleted is the record store's decision ([ADR-0017](0017-keri-identity-layer.md), DR-17). A key must not follow a record's id where a record is replaced by a new one, or every edit would change its node ids and break what refers to them.
 
 #### Surviving failures
 
@@ -243,7 +243,7 @@ For example, a garbage collector that removes nodes nothing points at, a check t
 * **Links that outlive a rebuild.** A link that Alice sends Bob, or a claim one pod-tool makes about another's node, needs a name that is the same on every device and across versions. Whether that is the pod-tool, key and name, or an ontology URI, and who resolves it, is open.
 * **Several writers under one key.** In a mergeable-document every member may write, so one key holds several writers' operations. What a materialization does with them is up to each pod-tool, and no rule covers it.
 * **Run markers.** Is marking a run as started and completed up to each pod-tool, or a shared mechanism in the app? Where is the marker kept, and what timeout makes a run suspect?
-* **Registry changes that keep data.** Today, another registry rebuilds the whole graph. Keeping the nodes whose types the new registry still has would make app updates cheaper, at the cost of deciding what happens to the rest.
+* **Registry changes that keep data.** Another registry rebuilds the whole graph. Keeping the nodes whose types the new registry still has would make app updates cheaper, at the cost of deciding what happens to the rest.
 * **A write that fails for a reason other than its data.** When a key's write fails, the engine tries each of its nodes on its own and writes the key without the ones that fail, keeping no revision so catch-up writes it again. A full disk takes the same path, so until there is room the key can hold less than before. Whether the engine should refuse the whole write instead is open.
 * **Partial damage.** A graph that opens but fails some reads reports each failing read. Whether the app should treat repeated failures as a sign to rebuild the graph, and after how many, is open.
 * **Removing a pod-tool from one pod.** When it happens, who sees it, where it is recorded and what happens to its records are open. Without an answer, the next catch-up would write its data back.
@@ -282,8 +282,6 @@ Chosen option: "A new version replaces the old one as a whole", because it is th
 * **What others can refer to is part of the pod-tool's contract.** The kinds, keys and node names that other pod-tools can refer to stay the same across versions. Changing them is a new major version (DR-4).
 * **The record store's format doesn't depend on a pod-tool's version.** How data records are stored is up to the data access layer (ADR-0022); changing that is separate from versioning a pod-tool.
 * **Tool-private data is rebuilt, not migrated.** A new version drops the old version's tool-private data and computes its own from the data records.
-
-The engine's spec today replaces a kind's ontology when it is registered again, and has no version. It changes when this decision is built.
 
 **Example:** Alice's app updates the forms pod-tool from 1.2 to 1.3. On her phone, forms 1.2 is unregistered and its nodes leave every pod's part of the graph; forms 1.3 registers and materializes every form in every pod from the data records. If forms 1.3 also brings a new type, the app ships a new registry of types, the graph is rebuilt, and every pod-tool materializes its data again.
 
