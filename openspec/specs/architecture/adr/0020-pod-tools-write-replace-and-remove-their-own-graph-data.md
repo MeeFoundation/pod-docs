@@ -4,9 +4,9 @@ date: 2026-12-22
 ---
 # Pod-tools: the makers of pod data, the drivers of its graph data's lifecycle, and versioned whole
 
-> proofread by Max. Changes made by Claude on 2026-12-29 await proofread.
+> proofread by Max
 
-This ADR holds the decision records about [pod-tools](../language/pod-tool.md). DR-1 to DR-3 were reviewed on 2026-12-18 and, with DR-4, on 2026-12-22. How a pod's data reaches the graph, and who may read which partition, are the graph query engine's records in [ADR-0019](0019-pods-read-through-a-graph-query-engine.md). How a pod-tool's records reach the record store is the data access layer, [ADR-0022](0022-pod-tools-reach-the-record-store-through-a-data-access-layer.md).
+This ADR holds the decision records about [pod-tools](../language/pod-tool.md). DR-1 to DR-3 were reviewed on 2026-12-18 and, with DR-4, on 2026-12-22. DR-5 was added on 2026-12-29. How a pod's data reaches the graph, and who may read which partition, are the graph query engine's records in [ADR-0019](0019-pods-read-through-a-graph-query-engine.md). How a pod-tool's records reach the record store is the data access layer, [ADR-0022](0022-pod-tools-reach-the-record-store-through-a-data-access-layer.md).
 
 ## Terms
 
@@ -337,22 +337,22 @@ How do versions of a pod-tool share a pod, and how does a pod-tool know which ve
 
 ### Considered Options
 
-* Every data record names the version that wrote it, versions follow semantic versioning, and a pod-tool declares which versions of another's data it reads.
+* Every data record names the version of its format, versions of a pod-tool follow semantic versioning, and a pod-tool declares which versions of another's data it reads.
 * Records carry no version; every pod-tool reads everything and relies on convention.
 * Every member updates before anyone writes with a new version.
 
 ### Decision Outcome
 
-Chosen option: "Every data record names the version that wrote it", because it lets versions work side by side and makes an incompatibility visible instead of guessed.
+Chosen option: "Every data record names the version of its format", because it lets versions work side by side and makes an incompatibility visible instead of guessed.
 
-* **Every data record names the version of the pod-tool that wrote it.** The data access layer records it (ADR-0022). Today's formats name only a format version, such as `info/1`, the chat header's version 1 and the note format's version 2.
-* **Versions follow semantic versioning.** A change to the kinds, keys or node names that other pod-tools refer to is a new major version. A new kind of operation gets a new format version, so an older version can tell that it is newer rather than broken, and marks what it can't read.
+* **Every data record names the version of its format,** not of the pod-tool that wrote it (DR-5).
+* **Versions of a pod-tool follow semantic versioning.** A change to the kinds, keys or node names that other pod-tools refer to is a new major version.
 * **A pod-tool is asked to read all its older formats.** As a good practice, its developer keeps each version able to read every format that an earlier version wrote, across major versions too. Nothing in pod-engine checks or enforces this.
-* **A pod-tool declares which versions of another's data it reads:** whole major versions, with the option to leave out a version that broke compatibility by mistake.
-* **A newer record is not dropped silently.** What a pod-tool does with a record from a newer version is its developer's choice. It can show what it can, such as the text with a note that a newer version wrote it, or tell the member that there is content to update for.
+* **A pod-tool declares which versions of another's data it reads:** whole major versions, with the option to leave out a version that broke compatibility by mistake. These are versions of the other pod-tool on the reader's own device, which wrote the graph it reads.
+* **A newer record is not dropped silently.** What a pod-tool does with a record of a newer format version is its developer's choice. It can show what it can, such as the text with a note that a newer version wrote it, or tell the member that there is content to update for.
 * **A change that needs a new version gets one.** The engine can't check this, so review does.
 
-**Example:** Bob, on chat 1.3, reacts to Alice's message. Alice, on chat 1.2, doesn't know reactions. Her chat shows that Bob sent something written with a newer version, and she can update to see it.
+**Example:** Bob, on chat 1.3, reacts to Alice's message. Alice, on chat 1.2, doesn't know reactions. Her chat shows that Bob sent something in a newer format, and she can update to see it.
 
 ### Consequences
 
@@ -368,7 +368,7 @@ The decision holds when two members on different versions of a pod-tool keep wor
 
 ### Pros and Cons of the Options
 
-#### Every data record names the version that wrote it
+#### Every data record names the version of its format
 
 * Good, because a reader can tell what it is reading.
 * Bad, because it needs rules that no code enforces.
@@ -388,7 +388,64 @@ The decision holds when two members on different versions of a pod-tool keep wor
 * **How a pod-tool declares the versions it reads.** In its code, or through an interface the engine resolves when it runs, is open.
 * **How agreement is tested**, for example with shared test vectors that each version reads.
 * **Another implementation.** Whether an app that implements a pod-tool again in another language follows the same rules is open.
-* **Which version a reader means.** A pod-tool reads another's data from the graph, which the local version of that pod-tool wrote, and the version a record names doesn't reach the reader. Whether a declared version is the record's or the materialization's is open.
-  * **Example:** Alice's calendar declares that it reads notes 1. Bob's notes 2 writes a record; on Alice's phone, notes 1.4 materializes what it can of it, and the calendar reads that node.
 * **Versions of vectors.** Vectors are made outside the pod-tools, so a new model has no pod-tool version to raise. What carries a vector's version is open.
   * **Example:** an app update swaps the embedding model while the notes pod-tool stays 1.4.
+
+## DR-5: A record names the version of its data's format, not of its pod-tool
+
+### Context and Problem Statement
+
+A pod-tool's version covers everything that shapes its data: types, serialization formats, materialization and update events (DR-3). Many releases leave what is in the records as it was. A device that reads a record needs to know one thing: whether it can read it.
+
+How does a reader tell from a record whether it can read it?
+
+### Decision Drivers
+
+* A reader tells from the record alone whether it can read it.
+* A release that leaves the data as it was changes nothing for those who read its records.
+
+### Considered Options
+
+* A record names the version of the pod-tool that wrote it.
+* A record names the version of its data's format.
+* A record names both, and only the format version decides.
+
+### Decision Outcome
+
+Chosen option: "A record names the version of its data's format", because that version says whether the record can be read, and a second number that decides nothing is easily taken to decide something.
+
+* **The two versions are separate.** The pod-tool's version describes the pod-tool on a device: what a takeover replaces (DR-3), and what another pod-tool declares it reads (DR-4). The format version describes the data in a record.
+* **The pod-tool's developer sets the format version** and writes it into the data the pod-tool hands to the data access layer ([ADR-0022](0022-pod-tools-reach-the-record-store-through-a-data-access-layer.md)). How the layer and the record store hold that data has no part in it.
+* **A new kind of data or operation gets a new format version,** so a reader can tell that it is newer rather than broken. Data whose layout didn't change keeps its format version, also when a newer pod-tool writes it.
+* **A change of format is a new version of the pod-tool too.** A new version of the pod-tool needn't change any format.
+* **Records don't name the pod-tool's version.**
+
+**Example:** Bob, on chat 1.3, writes "vet on Friday". A plain message hasn't changed, so it is format 1, and Alice, on chat 1.2, reads it. Bob then reacts to her message. A reaction is a new kind of operation, so it is format 2, and Alice's chat shows that Bob sent something newer.
+
+### Consequences
+
+* Good, because members on an older version keep reading everything whose format didn't change.
+* Good, because a reader decides from the record alone.
+* Bad, because records written by a faulty release can't be told apart from others of the same format.
+* Bad, because a developer raises the format version separately, and a change made without raising it makes newer data look broken.
+
+### Validation
+
+The decision holds when a data record names a format version and no pod-tool version, and a release that changes no format writes records an older version reads.
+
+### Pros and Cons of the Options
+
+#### A record names the version of the pod-tool that wrote it
+
+* Good, because a record shows which release wrote it.
+* Bad, because a reader can't tell from it whether the record can be read.
+
+#### A record names the version of its data's format
+
+* Good, because it says whether the record can be read.
+* Bad, because it doesn't show which release wrote the record.
+
+#### A record names both, and only the format version decides
+
+* Good, because a record shows both.
+* Bad, because the pod-tool's version in a record decides nothing, and a reader may take it to.
