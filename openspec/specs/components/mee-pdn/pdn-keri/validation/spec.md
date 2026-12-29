@@ -103,7 +103,7 @@ The threshold of an establishment event's current keys and that of its next keys
 - **THEN** the crate refuses it, where `kerita` accepts it
 
 ### Requirement: The current keys of a rotation are its signers, at the weights committed for them
-Every current key of a rotation SHALL sign the rotation and SHALL expose a next-key digest of the previous establishment event, and its weight in the rotation SHALL be the weight that event committed at that digest. A rotation that lacks the signature of one of its current keys SHALL wait for signatures, and a signature that exposes no digest SHALL count as no signature of a key under a commitment of the previous event. The crate SHALL refuse a rotation with a current key under no commitment of the previous event, and with a current key at another weight than its commitment's.
+Every current key of a rotation SHALL sign the rotation and SHALL expose a next-key digest of the previous establishment event, and its weight in the rotation SHALL be the weight that event committed at that digest. A rotation that lacks the signature of one of its current keys SHALL wait for signatures, and a signature that exposes no digest SHALL count as no signature of a key under a commitment of the previous event. The crate SHALL refuse a rotation with a current key under no commitment of the previous event, whether or not that key has signed, since no signature would make it acceptable, and with a current key at another weight than its commitment's.
 
 **Example:** rotation 2 of Alice's KEL, where rotation 1 committed phone key 2 and laptop key 1 at 1/2 each and the paper at 1.
 
@@ -114,9 +114,9 @@ Every current key of a rotation SHALL sign the rotation and SHALL expose a next-
 | phone key 2 and laptop key 1 at 1/2 each | the phone alone | `kerita`'s verdict: waits for signatures |
 | phone key 2 at 1 | the phone | refused: another weight than its commitment's |
 | phone key 2, laptop key 1 and a key no commitment holds | all 3 | refused: a current key under no commitment |
-| phone key 2, laptop key 1 and a key no commitment holds | the phone and the laptop | waits for signatures, though the 2 meet both thresholds |
+| phone key 2, laptop key 1 and a key no commitment holds | the phone and the laptop | refused: a current key under no commitment |
 
-In rotation 3, signed by the phone, the laptop and the tablet, the tablet's signature under the current-only code exposes no digest: the rotation waits for signatures, though the phone's and the laptop's meet the previous next threshold, and the same signature exposing the tablet's digest is accepted.
+Rotation 3 lists the phone's, the laptop's and the tablet's keys. Signed by the phone and the laptop alone, it waits for signatures, though the 2 meet both thresholds. Signed by all 3, with the tablet's signature under the current-only code, which exposes no digest, it waits for signatures too, and with that signature exposing the tablet's digest it is accepted.
 
 #### Scenario: Two devices sign at their committed weights
 - **WHEN** a rotation lists as current keys 2 devices' keys, each at the 1/2 the previous event committed, and both sign
@@ -127,11 +127,11 @@ In rotation 3, signed by the phone, the laptop and the tablet, the tablet's sign
 - **THEN** the crate refuses it
 
 #### Scenario: A current key under no commitment is refused
-- **WHEN** a rotation lists a current key whose digest the previous event does not hold, signed by it and by signers that meet both thresholds
-- **THEN** the crate refuses it, where `kerita` accepts it
+- **WHEN** a rotation lists a current key whose digest the previous event does not hold, signed by signers that meet both thresholds, once with that key's own signature and once without it
+- **THEN** the crate refuses both, where `kerita` accepts them
 
 #### Scenario: A current key that has not signed leaves the rotation waiting
-- **WHEN** the same rotation carries the signatures that meet both thresholds and not that key's
+- **WHEN** a rotation's 3 current keys are each under a commitment, and it carries the signatures of 2 of them, which meet both thresholds
 - **THEN** the crate answers that it waits for signatures, where `kerita` accepts it
 
 #### Scenario: A committed key's signature that exposes nothing counts as none
@@ -312,13 +312,17 @@ A rotation that replaces T3 alone with T4 needs no couple: T1's and T2's indexed
 ### Requirement: The rules before receipts are answered apart, and a broken rule is refused before any wait
 The crate SHALL answer 2 questions about an establishment. The first SHALL apply every rule of this spec and of the role statement's that reads no receipt, and SHALL answer with the identity state the event reaches once receipted; a witness asks it before it receipts an event. The second SHALL apply the receipt rules too. Under either, an event that breaks a rule SHALL be refused whatever receipts it lacks, so that no caller keeps it waiting.
 
-**Example:** rotation 2 of Alice's KEL, in 3 forms, with no receipt attached.
+The crate SHALL ask `kerita` first for the event's place in the KEL, and pass on its verdict when the event does not follow the state it is given with. It SHALL then apply every rule that reads no signature, which is every rule but the one on the weight a rotation's signer was committed at, and only then have the signatures verified. An event that breaks one of those rules SHALL be refused whatever signatures it lacks, and its refusal costs no signature check, however many keys, witnesses and signatures it lists.
+
+**Example:** rotations of Alice's KEL, given with no receipt attached.
 
 | rotation 2 | the rules before receipts | every rule |
 |---|---|---|
 | links a tablet | Alice's identity state at 2 | `kerita`'s verdict: waits for receipts |
 | the same, with the paper committed at 1/2 | refused: a weight other than its role's | refused: a weight other than its role's |
 | the same, signed by the phone alone | `kerita`'s verdict: waits for signatures | `kerita`'s verdict: waits for signatures |
+| the paper committed at 1/2, signed by nobody | refused: a weight other than its role's | refused: a weight other than its role's |
+| rotation 1 again, once rotation 2 is accepted | `kerita`'s verdict: a duplicate | `kerita`'s verdict: a duplicate |
 
 #### Scenario: A witness is answered without receipts
 - **WHEN** a rotation that passes every rule is given with no receipt, under the rules before receipts
@@ -327,3 +331,11 @@ The crate SHALL answer 2 questions about an establishment. The first SHALL apply
 #### Scenario: A rule-breaking rotation without receipts is refused, not held
 - **WHEN** a rotation that lowers the paper's weight is given with no receipt, under every rule
 - **THEN** the crate refuses it under the rule on weights, and does not answer that it waits for receipts
+
+#### Scenario: A rule-breaking rotation is refused before its signatures are read
+- **WHEN** a rotation that lowers the paper's weight is given with no signature, and again with one signature that does not verify
+- **THEN** the crate refuses both under the rule on weights, where the rotation that keeps the rules, given the same way, gets `kerita`'s refusal of an event that no key signed
+
+#### Scenario: An event at a taken position gets kerita's verdict
+- **WHEN** rotation 1 is given again after rotation 2, and then a rival of rotation 1 whose current key no commitment holds
+- **THEN** the crate answers with `kerita`'s verdicts, a duplicate and a likely duplicitous event, and refuses under the rule on commitments the same rival made to follow rotation 2

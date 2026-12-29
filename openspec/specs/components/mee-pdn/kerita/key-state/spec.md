@@ -308,6 +308,26 @@ An event at a position where an event is already accepted SHALL leave the key st
 - **WHEN** a different event arrives at the position of an accepted one
 - **THEN** the crate answers that it is likely duplicitous, with the accepted event's SAID and the rival, and the key state keeps the accepted one
 
+### Requirement: An event's place in the KEL is answered apart, with no signature verified
+The crate SHALL answer on its own whether an event is the one that follows a key state, or an inception where there is none, and SHALL verify no signature to do so. An event that does not SHALL get the verdict it gets when the crate is asked to accept it: a duplicate, a rival of an accepted event, an event that waits for its prior, or an event refused because it is of another AID, is an inception past sequence number 0, names another event as its prior, or follows an event that commits to no next key. A layer that sets rules of its own asks this first, so that it reads its rules against the event the new one follows and refuses a broken one before any signature is verified. `KeyState::placed` in `src/state.rs` answers it, and `KeyState::accept` asks it before anything else.
+
+**Example:** rotation 3 of Alice's KEL, given with no signature.
+
+| the KEL Bob's phone holds | the place of rotation 3 |
+|---|---|
+| events 0 to 2 | it follows event 2 |
+| events 0 and 1 | waits for the prior event at sequence number 2 |
+| nothing | waits for the prior event at sequence number 0 |
+| events 0 to 3 | a duplicate |
+
+#### Scenario: An unsigned event gets its place
+- **WHEN** an event that carries no signature is asked for its place after the event it names as its prior
+- **THEN** the crate answers that it follows, where accepting it is refused for want of a signature
+
+#### Scenario: An event out of place gets the verdict of its position
+- **WHEN** an unsigned event is asked for its place before its prior is accepted, once it is accepted itself, and with a prior digest that names an earlier event
+- **THEN** the crate answers that it waits for the prior event, that it is a duplicate, and that it is refused
+
 ### Requirement: An event that cannot be validated yet is answered with what it waits for
 For an event that cannot be validated yet, the crate SHALL answer with what it waits for: the prior event at a named sequence number, more signatures, its delegator's approval, or more receipts. The crate SHALL keep nothing of such an event: its caller holds it, and the same event given again once the awaited input is there SHALL be accepted.
 

@@ -127,7 +127,7 @@ Mallory, who lists the same record key in her own identity `ELC0iFt9x953Wt9qSWmn
 
 The crate folds a KEL into an identity state: `kerita`'s key state after the latest accepted event, that event's role statement, the record keys that rotations dropped, and the bytes the size limit has counted. It answers 2 questions about an establishment that follows a state, or incepts an identity when there is none. The first applies every rule that reads no receipt, and its answer is the state the event reaches once receipted: a witness asks it before it receipts, and a signer asks it of a draft. The second applies the receipt rules too, and a device asks it of an event another node gave it.
 
-Either way the crate first has `kerita` check the event as a witness's, which reads no receipt, and then applies its own rules over the result. Only then does the second question have `kerita` count the receipts of the list the event sets, and count those of the previous list itself. So an event that breaks a rule is refused, whatever receipts it lacks, and no caller keeps it waiting. A verdict is `kerita`'s own, passed on as it is, or one of 2 of the crate's: the event waits for receipts of the previous witnesses, or it is refused under a rule the verdict names.
+Either way the crate first asks `kerita` for the event's place in the KEL, then applies every rule of its own that reads no signature. Only then does `kerita` check the event as a witness's, which verifies its signatures and reads no receipt, and the crate compares the weight of each signer with the one it was committed at. Last, under the second question alone, `kerita` counts the receipts of the list the event sets, and the crate those of the previous list. So an event that breaks a rule is refused whatever signatures and receipts it lacks, no caller keeps it waiting, and its refusal costs no signature check. A verdict is `kerita`'s own, passed on as it is, or one of 2 of the crate's: the event waits for receipts of the previous witnesses, or it is refused under a rule the verdict names.
 
 **Example:** rotation 2 of Alice's KEL, in 3 forms, given to Bob's phone with no receipt attached.
 
@@ -144,6 +144,10 @@ Either way the crate first has `kerita` check the event as a witness's, which re
 - The rules applied once `kerita` has counted the receipts
   - **Cons:** a rotation that lowers the paper's weight and carries no receipt waits for receipts in its caller's escrow, where it holds a part of the sender's share (DR-4).
 
+- The rules applied once `kerita` has verified the signatures
+  - **Pros:** one call into `kerita`, which gives the event its place on the way.
+  - **Cons:** the sender of an event no rule would pass chooses what its refusal costs: an inception that lists 4,095 Ed25519 keys and carries their signatures takes 0.5 s to refuse, against under 1 µs with the rules first.
+
 ### D6. The rules over an establishment event
 
 Each rule has a refusal of its own. The rules read the event, its role statement, the signers `kerita` verified, and the previous identity state.
@@ -151,7 +155,7 @@ Each rule has a refusal of its own. The rules read the event, its role statement
 - **The shape of the KEL.** The inception is an `icp` with the trait `EO`, set once and no other beside it, under an AID that is its own SAID, and every later event is a `rot`: a `dip` and a `drt` are refused. The inception has one current key, at weight 1.
 - **The role statement.** The event anchors exactly one seal, a digest seal that holds the SAID of the statement given with it, and the statement holds one entry for each next-key digest (D3). A statement lists at most 32 devices, no record key twice, and no record key that an earlier statement of the KEL listed and a later one left out. It lists at most one external co-signer.
 - **Thresholds and weights.** The threshold of the current keys and that of the next keys are each one clause of fractional weights. A next key carries the weight of its role: 1 for a recovery key, 1/2 for the external co-signer, and for a device 1/2, or 1 where the statement lists that device alone and no external co-signer.
-- **Signers.** Every current key of a rotation signs it and exposes a next-key digest of the previous establishment event, and it carries the weight that event committed at that digest. A rotation that lacks the signature of one of its current keys waits for signatures, and a current key under no commitment is refused, though KERI takes one. A signature that exposes no digest, for its code or its index into the previous next keys, is no signature of a key under a commitment, as `kerita` counts none toward the previous next threshold: the rotation waits for that key's signature, so that the verdict on one event does not turn on how a signature was encoded.
+- **Signers.** Every current key of a rotation signs it and exposes a next-key digest of the previous establishment event, and it carries the weight that event committed at that digest. A current key under no commitment is refused, signed or not, though KERI takes one, and a rotation that lacks the signature of one of its other current keys waits for signatures. A signature that exposes no digest, for its code or its index into the previous next keys, is no signature of a key under a commitment, as `kerita` counts none toward the previous next threshold: the rotation waits for that key's signature, so that the verdict on one event does not turn on how a signature was encoded.
 - **Roles that stay.** A next-key digest that the previous establishment event also holds keeps the role the previous statement gave it.
 - **Key types.** A current key that exposes a device's digest, and the inception's current key, are P-256 keys under `1AAJ`. A record key is one by the statement's form (D2).
 - **Witnesses.** The list the event sets holds at least 3 witnesses, each under a non-transferable code, `B` or `1AAI`, and the event's witness threshold is a majority of that list: more than half.
@@ -327,7 +331,7 @@ Two conditions change the crate's outcome, and the specs carry both. **An unstab
 - **keripy's KERI 2.00 is a development line.** → The crate's KELs are folded at the pin every night, with `kerita`'s (D11).
 - **The oracle's statement on a cut witness's couple reads keripy's database.** → It is an oracle test, so a keripy that moves the tables fails it by name instead of passing in silence.
 - **A validator cannot see where a key is held.** → Holding a device's keys in hardware stays the rule of the device that creates them (DR-2); the crate's rule on key types is named for what it checks.
-- **The count of a rotation's signers is `kerita`'s.** A change to what `kerita` reports as a signer changes which rotations pass the rule on current keys. → The rule's tests give a rotation with a current key under no commitment, which `kerita` accepts and the crate refuses.
+- **The count of a rotation's signers is `kerita`'s.** A change to what `kerita` reports as a signer changes which rotations pass the rule on current keys. → The rule's tests give a rotation that a committed current key has not signed, which `kerita` accepts and the crate leaves waiting.
 
 ## Migration Plan
 
