@@ -25,6 +25,7 @@ A new crate, `crates/pdn-keri`, over `kerita` alone among the workspace's crates
 - **The device id** — a digest over a domain tag, the identity's AID and the device's record key (DR-6).
 - **The rules over an establishment event**, applied once `kerita` has checked the event's position and signatures, with the roles read from the role statement of the previous establishment event (DR-8 to DR-15):
   - the inception sets the trait `EO`, takes its own SAID as its AID and has one current key at weight 1, and the KEL holds no delegated event;
+  - the next-key digests of an event all differ;
   - a next-key digest carried forward keeps its role, and every next key carries its role's weight: 1/2 for a device, or 1 for the sole device of an identity without an external co-signer, 1/2 for the external co-signer, 1 for a recovery key, with at most one external co-signer;
   - both thresholds are one clause of fractional weights, and the current keys of a rotation are exactly its signers, each at the weight the previous establishment event committed for it;
   - a role statement lists at most 32 devices, no record key twice, and no record key that an earlier rotation dropped;

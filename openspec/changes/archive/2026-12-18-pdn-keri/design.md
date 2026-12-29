@@ -156,6 +156,7 @@ Each rule has a refusal of its own. The rules read the event, its role statement
 - **The role statement.** The event anchors exactly one seal, a digest seal that holds the SAID of the statement given with it, and the statement holds one entry for each next-key digest (D3). A statement lists at most 32 devices, no record key twice, and no record key that an earlier statement of the KEL listed and a later one left out. It lists at most one external co-signer.
 - **Thresholds and weights.** The threshold of the current keys and that of the next keys are each one clause of fractional weights. A next key carries the weight of its role: 1 for a recovery key, 1/2 for the external co-signer, and for a device 1/2, or 1 where the statement lists that device alone and no external co-signer.
 - **Signers.** Every current key of a rotation signs it and exposes a next-key digest of the previous establishment event, and it carries the weight that event committed at that digest. A current key under no commitment is refused, signed or not, though KERI takes one, and a rotation that lacks the signature of one of its other current keys waits for signatures. A signature that exposes no digest, for its code or its index into the previous next keys, is no signature of a key under a commitment, as `kerita` counts none toward the previous next threshold: the rotation waits for that key's signature, so that the verdict on one event does not turn on how a signature was encoded.
+- **Next keys.** The next-key digests of an event all differ, whatever their roles: one key behind 2 digests would sign at both and carry the weight of 2 parties.
 - **Roles that stay.** A next-key digest that the previous establishment event also holds keeps the role the previous statement gave it.
 - **Commitments that stay.** A device that stays, by its record key, and whose key is no current key of the rotation keeps its next-key digest (DR-12). The rule reads devices by record key and not by position, so an event may list its entries in another order.
 - **Key types.** A current key that exposes a device's digest, and the inception's current key, are P-256 keys under `1AAJ`. A record key is one by the statement's form (D2).
@@ -169,6 +170,7 @@ Each rule has a refusal of its own. The rules read the event, its role statement
 | as drafted | accepted |
 | the paper committed at 1/2 | a weight other than its role's |
 | the threshold of the current keys the count `2` | a threshold that is no single clause of fractional weights |
+| the phone's new digest in the tablet's entry too | a next-key digest listed twice |
 | the paper's digest under the role of a device | a role changed |
 | in the rotation 3 that follows, signed by the phone and the laptop, another digest under the tablet's record key | another next key for a device that stays and does not sign |
 | a 33rd device listed | more than 32 devices |
@@ -314,6 +316,7 @@ This change does not edit ADR-0017 and contradicts none of its decisions. Where 
 - **DR-9 asks for negative vectors.** They are tests of this change (D12).
 - **The ADR names no form for a witness's AID.** It describes a witness as one key that never changes, and this change refuses a witness under a transferable code (proposal). The section on departures from KERI gains this rule among the rules on top of conformant events.
 - **The ADR states that every establishment event anchors a role statement, and not that it anchors nothing else.** This change refuses a second seal (D3).
+- **The ADR gives each next key one role and one weight, and does not say that a next-key digest stands once.** This change refuses an event that lists one twice (D6): with one key in 2 devices' entries, any 2 parties of DR-9 would be one.
 - **DR-2 makes a device's keys P-256 keys.** This change holds validators to the key's type, which is all of DR-2 a validator sees.
 - **DR-11 and DR-26 call the AID the digest of the inception.** Validators refuse an inception under another prefix (D6).
 - **DR-11 and DR-6 describe the inception's next keys by example.** Validators hold the inception to one current key at weight 1 and to the general rules, and to no number of devices among its next keys.
@@ -326,7 +329,7 @@ Two conditions change the crate's outcome, and the specs carry both. **An unstab
 
 ## Risks / Trade-offs
 
-- **Every form here is fixed by the first identity.** The role statement's bytes, the device id's derivation and each rule decide which KELs are valid, and a rule made stricter later makes a KEL that broke it invalid. → The rules are those ADR-0017 states, each with a refusal and a test of its own; the 2 that go beyond its wording are listed above.
+- **Every form here is fixed by the first identity.** The role statement's bytes, the device id's derivation and each rule decide which KELs are valid, and a rule made stricter later makes a KEL that broke it invalid. → The rules are those ADR-0017 states, each with a refusal and a test of its own; those that go beyond its wording are listed above.
 - **A refusal of a second seal closes the identity's KEL to any later anchor.** → ADR-0017 anchors nothing else there (DR-8, DR-13); a change that needs an anchor changes this rule and the ADR together.
 - **keripy's KERI 2.00 is a development line.** → The crate's KELs are folded at the pin every night, with `kerita`'s (D11).
 - **The oracle's statement on a cut witness's couple reads keripy's database.** → It is an oracle test, so a keripy that moves the tables fails it by name instead of passing in silence.

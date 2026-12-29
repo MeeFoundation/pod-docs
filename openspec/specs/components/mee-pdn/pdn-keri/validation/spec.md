@@ -138,6 +138,29 @@ Rotation 3 lists the phone's, the laptop's and the tablet's keys. Signed by the 
 - **WHEN** a rotation's 3 current keys are each under a commitment, the signatures of 2 of them meet both thresholds, and the third key's signature exposes no digest
 - **THEN** the crate answers, under the rules before receipts and under every rule, that it waits for signatures, and accepts the rotation once that signature exposes its key's digest
 
+### Requirement: A next-key digest stands in one entry
+The next-key digests of an establishment event SHALL all differ, whatever roles their entries have. The crate SHALL refuse an event that lists one digest twice, an inception as much as a rotation. One key behind 2 digests would sign the next rotation at both and carry the weight of both, so that one party reaches alone the threshold that takes 2; and a digest under 2 roles has no one role for the rules to read.
+
+**Example:** rotation 2 of Alice's KEL, signed by her phone and her laptop, which links her tablet.
+
+| the next-key digests | outcome |
+|---|---|
+| the phone's, the paper's, the laptop's and the tablet's, all different | accepted |
+| the phone's new digest in the tablet's entry too | refused: a next-key digest listed twice; accepted, it would let the phone rotate alone, at 1/2 for each entry |
+| one digest as the external co-signer's and as the recovery service's | refused: a next-key digest listed twice |
+
+#### Scenario: Different digests are accepted
+- **WHEN** an inception or a rotation lists next-key digests that all differ
+- **THEN** the crate does not refuse it under this rule
+
+#### Scenario: One digest in 2 devices' entries is refused
+- **WHEN** a rotation that links a device lists a signer's new digest in that device's entry too
+- **THEN** the crate refuses it, where `kerita` accepts it, and does not draft it
+
+#### Scenario: One digest under 2 roles is refused
+- **WHEN** a rotation lists one digest as the external co-signer's and as the recovery service's, or an inception lists its device's digest as the paper's
+- **THEN** the crate refuses it, where `kerita` accepts it
+
 ### Requirement: A next key that is carried forward keeps its role
 A next-key digest that an establishment event shares with the previous establishment event SHALL have, in the event's role statement, the role the previous statement gave it. The crate SHALL refuse an event that gives such a digest another role.
 
