@@ -97,20 +97,6 @@ A witness's answer carries the whole event with the receipt attached to it. A de
 
 ## Open Questions
 
-### Whose events a witness receipts
-
-ADR-0017 bounds the size of one KEL and the rate of requests on one connection, and says nothing about how many identities a witness takes on. A modified node can make valid inceptions without end, and each one costs the witness disk for good. That is a denial of service under [defect-reachability](../../specs/code-practices/defect-reachability.md), so an answer is owed before a witness runs outside a stand.
-
-- Every identity whose inception lists the witness, within a bound on the disk. Past the bound, the witness refuses new inceptions and goes on serving the identities that it has. No account and no secret stands between a person and an identity. A flood costs the operator its newcomers until the bound is raised, and never the identities that exist.
-- Only an identity that the operator let in, with a token that comes with the inception. A stranger's inception leaves nothing behind. The operator then keeps accounts, and the app needs a way to get a token before the first identity exists, in a part of the design that ADR-0017 defers ("Finding an operator").
-
-**Example:** a modified node sends T1 10,000 inceptions, each with keys of its own and each listing T1, T2 and T3. One inception with its signature and its role statement is about 17,800 bytes.
-
-| option | what T1 stores | Dave, who creates his identity next |
-|---|---|---|
-| a bound on the disk | about 178,000,000 bytes, or as much of it as the bound leaves room for | gets his receipt, unless the flood has reached the bound |
-| a token | nothing | gets his receipt with a token |
-
 ### Under which limits a witness reads an event
 
 `kerita` reads an event under limits that its caller gives, and refuses a longer one before it reads it. ADR-0017 allows an identity 32 devices, and it sets no maximum for its witnesses or for its recovery keys. A limit that lets every valid event through is therefore as large as a whole KEL may be, 67,108,864 bytes, and protects the witness from nothing. Under smaller limits that differ, one reader takes a valid event that another refuses.
@@ -145,6 +131,7 @@ Several identities on one node are strangers to each other at a witness: an own 
 
 - **What a device does** — the order in which it sends a rotation to the witnesses, saving the rotation before it is sent and offering it again after a lost race, own fetches and their schedule, stamps, witness time, freshness and the escrow belong to the platform's crates over `pdn-keri`.
 - **The rules of a KEL** — ADR-0017's on top of KERI are `pdn-keri`'s, and KERI's are `kerita`'s. The witness applies them and adds none.
+- **A bound on the disk** — the witness takes every identity whose events pass the rules, and its disk grows with them. On a stand every node is ours. Before a witness answers anyone else, it needs a rule for the room that runs out.
 - **An operator's other services** — the co-signer, the recovery service and the backup service. A person who wants witnesses of their own runs an operator, with at least 3 of them, and adds none to another operator's (DR-43).
 
 ## Capabilities
