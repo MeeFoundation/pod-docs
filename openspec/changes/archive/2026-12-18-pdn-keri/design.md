@@ -5,7 +5,7 @@
 See proposal.md for why. The state this design starts from:
 
 - **`kerita` holds KERI alone.** `KeyState::accept` takes an AID's key state and a message and answers with the next key state or a verdict that names what the event waits for. It hands its callers what the rules of [ADR-0017](../../../specs/architecture/adr/0017-keri-identity-layer.md) read: the slots that signed an event (`signers`), each with the prior next-key slot its signature exposed; the seals the event anchors; the witness list the event sets and its threshold; the event's text, as its signatures cover it; and the receipts attached to the message, indexed signatures and couples apart. It checks a controller's and a witness's event without receipts.
-- **`kerita-cesr` holds the CESR primitives.** Its subset has what a role statement needs: the generic list group `-J`, tags of 1 to 11 characters, P-256 keys under `1AAJ` and Blake3-256 digests under `E`. `kerita` re-exports its `primitive` and `signature` modules.
+- **`kerita-cesr` holds the CESR primitives.** Its subset has what a role statement needs: the generic list group `-J`, tags of 1 to 11 characters, ML-DSA-65 keys under `2AAE` and `2AAD`, and Blake3-256 digests under `E`. `kerita` re-exports its `primitive` and `signature` modules.
 - **The platform derives its identifiers with Blake3 in its key derivation mode**, under a context string of the form `pdn/pod-id/v1` (`identity_key.rs` of `data-layer`).
 - **The oracle folds a crate's KELs by directory.** `oracle.py fold <dir>` reads `<dir>/kels.jsonl`, gives each message to keripy at the commit `KERIPY_PIN` names and records keripy's answer and key state beside it. `scripts/keri-oracle.sh` runs it over `kerita`'s directory.
 - **No identity exists.** Nothing consumes `kerita` yet, so every form this design fixes is new.
@@ -22,7 +22,7 @@ See proposal.md for why. The state this design starts from:
 
 - Anything a device does over time: storing KELs, the escrow, witness time, freshness, freezing an identity on duplicity.
 - Telling a key held in hardware from a key held in a file. A validator sees a key's type.
-- Speed. A KEL is at most 1,048,576 bytes.
+- A bound on the time a KEL takes to check. The size limit bounds a KEL's length, and the work on one event is bounded only by the limits its caller reads it under.
 
 ## Decisions
 
@@ -47,7 +47,7 @@ The crate is a set of functions from an identity state and an establishment even
 
 ### D2. The role statement is a generic list group: a domain tag, a SAID, one entry for each next-key digest
 
-A role statement is CESR in the text domain, under genus 2.00: one generic list group, `-J`, that holds, in this order, the domain tag, the statement's SAID, and one entry for each next-key digest of the event that anchors it, in the order of those digests. The domain tag is the 11-character tag `pdn_role_v1`, written `Zpdn_role_v1`. The SAID is a Blake3-256 digest under `E`, taken over the statement's text with the SAID's 44 characters replaced by `#`, as KERI computes an event's. An entry is a 3-character tag that names the role, and a device's entry holds the device's record key after it, a P-256 key under `1AAJ`:
+A role statement is CESR in the text domain, under genus 2.00: one generic list group, `-J`, or `--J` above 4,095 quadlets, that holds, in this order, the domain tag, the statement's SAID, and one entry for each next-key digest of the event that anchors it, in the order of those digests. The domain tag is the 11-character tag `pdn_role_v1`, written `Zpdn_role_v1`. The SAID is a Blake3-256 digest under `E`, taken over the statement's text with the SAID's 44 characters replaced by `#`, as KERI computes an event's. An entry is a 3-character tag that names the role, and a device's entry holds the device's record key after it, an ML-DSA-65 key under `2AAE`:
 
 | role | entry |
 |---|---|
@@ -56,20 +56,20 @@ A role statement is CESR in the text domain, under genus 2.00: one generic list 
 | recovery by paper | `Xpap` |
 | recovery by the service | `Xsvc` |
 
-Entry `i` gives the role of next-key digest `i`, so a statement has no index to get wrong and gives every digest a role. The reader refuses a statement that is not canonical: another group or tag, a SAID that is not the statement's own, a role tag outside the table, a device's entry without a P-256 key under `1AAJ`, text after the group's end, and a group larger than the limit its caller names, checked before the group is read.
+Entry `i` gives the role of next-key digest `i`, so a statement has no index to get wrong and gives every digest a role. The reader refuses a statement that is not canonical: another group or tag, a SAID that is not the statement's own, a role tag outside the table, a device's entry without an ML-DSA-65 key under `2AAE`, text after the group's end, and a group larger than the limit its caller names, checked before the group is read.
 
 **Example:** the role statement of Alice's rotation 1, whose next keys are phone key 2, the paper and laptop key 1: a rotation keeps the previous order and adds at the end (D8).
 
 ```
--JAp                                                   generic list group, 41 quadlets
-Zpdn_role_v1                                           the domain tag
-ENnZKmq5MItG6GAUPIuwS3FW6N_Ac2IsA9tv9drTtHHf           the SAID
-Xdev1AAJA9UKyCtNNVVySNlQ0ngkOn1tn89MeiLaAGxBP2K241eZ   next key 0: a device, the phone's record key
-Xpap                                                   next key 1: recovery by paper
-Xdev1AAJA-pPXwgueGo_sK6wa6NvBabIWRcXaw_Exki73dZladzv   next key 2: a device, the laptop's record key
+-JUp                                           generic list group, 1,321 quadlets
+Zpdn_role_v1                                   the domain tag
+EKUqOzCUWkBbzBzcfzRqa-EwDaF27FFZBiExe6DHda4F   the SAID
+Xdev2AAEAJecZjGqO8qS…CkMxSPBGOU                next key 0: a device, the phone's record key, 2,608 characters
+Xpap                                           next key 1: recovery by paper
+Xdev2AAEAPtUBNCcao-H…6wyHDpFaASqt              next key 2: a device, the laptop's record key, 2,608 characters
 ```
 
-The statement is 168 bytes: 60 for its frame, 52 for each device and 4 for each other key.
+The statement is 5,288 bytes: 60 for its frame, 2,612 for each device and 4 for each other key. The frame is 64 bytes under `--J`, from 7 devices on.
 
 **Rejected alternatives:**
 
@@ -84,15 +84,16 @@ The statement is 168 bytes: 60 for its frame, 52 for each device and 4 for each 
 
 ### D3. An establishment event anchors its role statement and nothing else, and the statement follows the event's message
 
-An establishment event of an identity anchors exactly one seal, the digest seal of its role statement: the seal's digest is the statement's SAID, and the statement holds as many entries as the event has next-key digests. The crate takes the two together, as an establishment: the event's message, with its signatures and receipts, and the role statement. In text, the statement follows the message, so a KEL with its role statements is one stream of establishments, and the crate reads one establishment from the start of such a stream and says how many bytes it took. It reads the statement under the largest size a statement of the event's next keys reaches, 14 quadlets and 13 more for each next-key digest, so that a statement is never refused for its size where its event is read, and a statement swollen past its event is refused before it is read. A store or a peer that holds the stream holds everything the validator asks for.
+An establishment event of an identity anchors exactly one seal, the digest seal of its role statement: the seal's digest is the statement's SAID, and the statement holds as many entries as the event has next-key digests. The crate takes the two together, as an establishment: the event's message, with its signatures and receipts, and the role statement. In text, the statement follows the message, so a KEL with its role statements is one stream of establishments, and the crate reads one establishment from the start of such a stream and says how many bytes it took. It reads the statement under the largest size a statement of the event's next keys reaches, 14 quadlets and 653 more for each next-key digest, so that a statement is never refused for its size where its event is read, and a statement swollen past its event is refused before it is read. A store or a peer that holds the stream holds everything the validator asks for.
 
 **Example:** rotation 1 of Alice's KEL, as Bob's phone is given it.
 
 ```
--F<count>0OKERICAACAAXrot…                         the rotation: 436 bytes of body
--K<count>…                                         the phone's indexed signature
--L<count>…                                         2 witnesses' indexed signatures
--JApZpdn_role_v1E…                                 the role statement, 168 bytes
+-FLs0OKERICAACAAXrotEIfG…     the rotation: 2,996 bytes of body
+-Czy                          the attachments' group, 13,256 bytes after its code
+-KRQ0GAA…                     the phone's indexed signature
+-Lig0GAA…                     2 witnesses' indexed signatures
+-JUpZpdn_role_v1EKUq…         the role statement, 5,288 bytes
 ```
 
 **Rejected alternatives:**
@@ -104,17 +105,17 @@ An establishment event of an identity anchors exactly one seal, the digest seal 
 
 ### D4. The device id is Blake3 in its key derivation mode over the AID and the record key
 
-A device id is the 32 bytes of Blake3 in its key derivation mode, under the context `pdn/device-id/v1`, over the identity's AID followed by the device's record key, each as its CESR text: 44 characters and 48. Both texts have a fixed length, so the two never run into each other, and each carries its code, so a key of another type is another device id. The crate hands the device id out as a Blake3-256 digest under `E`.
+A device id is the 32 bytes of Blake3 in its key derivation mode, under the context `pdn/device-id/v1`, over the identity's AID followed by the device's record key, each as its CESR text: 44 characters and 2,608. Both texts have a fixed length, so the two never run into each other, and each carries its code, so a key of another type is another device id. The crate hands the device id out as a Blake3-256 digest under `E`.
 
-**Example:** the device id of a phone whose record key is `1AAJA9UKyCtNNVVySNlQ0ngkOn1tn89MeiLaAGxBP2K241eZ`, in the identity `ECwnGzGtUqz4qJOr4BI88AyFksDnp504hZ_IcVNcpoP5`.
+**Example:** the device id of a phone whose record key is `2AAEAJecZjGqO8qS…CkMxSPBGOU`, in the identity `EHuuIxS7ZG31H211XyHDJREVpMGFDNvEtV_p8TFAoQyp`.
 
 ```
 context:   pdn/device-id/v1
-input:     ECwnGzGtUqz4qJOr4BI88AyFksDnp504hZ_IcVNcpoP51AAJA9UKyCtNNVVySNlQ0ngkOn1tn89MeiLaAGxBP2K241eZ
-output:    32 bytes, written ENeot25mW2U71mAyEYOyw45Vb_-9ezJQA9pK6dCHxOcB
+input:     EHuuIxS7ZG31H211XyHDJREVpMGFDNvEtV_p8TFAoQyp2AAEAJecZjGqO8qS…CkMxSPBGOU, 2,652 characters
+output:    32 bytes, written EB2LnmjbZIWuBaao8_6DTjw6mQJLwQOhxgaLlImUMsS-
 ```
 
-Mallory, who lists the same record key in her own identity `ELC0iFt9x953Wt9qSWmn_YnHPvVJtq7LV7olAjtIqm9e`, gets `EOcZipEFwrvAnjbZIa2rJYnKqaTedq5OPQO7r3q8N8lS`, since her AID differs (DR-6).
+Mallory, who lists the same record key in her own identity `ELC0iFt9x953Wt9qSWmn_YnHPvVJtq7LV7olAjtIqm9e`, gets `EIOd1qjk_pTuzpbroe9tb_Gw6TQ6DdNUOrNzbTlDNgbv`, since her AID differs (DR-6).
 
 **Rejected alternatives:**
 
@@ -165,9 +166,9 @@ Each rule has a refusal of its own. The rules read the event, its role statement
 - **Next keys.** The next-key digests of an event all differ, whatever their roles (DR-9): one key behind 2 digests would sign at both and carry the weight of 2 parties.
 - **Roles that stay.** A next-key digest that the previous establishment event also holds keeps the role the previous statement gave it.
 - **Commitments that stay.** A device that stays, by its record key, and whose key is no current key of the rotation keeps its next-key digest (DR-12). The rule reads devices by record key and not by position, so an event may list its entries in another order.
-- **Key types.** A current key that exposes a device's digest, and the inception's current key, are P-256 keys under `1AAJ`. A record key is one by the statement's form (D2).
-- **Witnesses.** The list the event sets holds an odd number of witnesses, at least 3, each under a non-transferable code, `B` or `1AAI`, and the event's witness threshold is a majority of that list: more than half.
-- **The size limit.** The texts of the KEL's events and of their role statements, this event's among them, sum to at most 1,048,576 bytes.
+- **Key types.** Every current key is an ML-DSA-65 key under `2AAE`, whatever the role of the digest it exposes (DR-9). A record key is one by the statement's form (D2). An event holds a next key by its digest alone, so a next key's type is checked in the rotation that exposes it.
+- **Witnesses.** The list the event sets holds an odd number of witnesses, at least 3, each a non-transferable ML-DSA-65 key under `2AAD`, and the event's witness threshold is a majority of that list: more than half.
+- **The size limit.** The texts of the KEL's events and of their role statements, this event's among them, sum to at most 67,108,864 bytes.
 
 **Example:** rotation 2 of Alice's KEL links a tablet, signed by phone key 2 and laptop key 1, each committed at 1/2; each row changes one field of it.
 
@@ -183,18 +184,17 @@ Each rule has a refusal of its own. The rules read the event, its role statement
 | the tablet's record key the laptop's | a record key listed twice |
 | a second seal anchored | a seal beside the role statement's |
 | a current key that no commitment holds, beside the signers | a current key under no commitment |
+| laptop key 1 a P-256 key, committed by its digest in rotation 1 | a current key of another type |
 | phone key 2 listed again after laptop key 1 | a current key listed twice |
 | 1 of Alice's 3 witnesses cut and none added | fewer than 3 witnesses |
 | a fourth witness added and none cut | an even number of witnesses |
-| a witness added under the code `D` | a witness under a transferable code |
+| 1 of Alice's 3 witnesses replaced by one under `2AAE`, the transferable code | a witness under another code than `2AAD` |
 
 **Rejected alternatives:**
 
 - The commitment of a device that does not sign left to the drafts, which keep it, and to the second party's prompt, which names a change
   - **Pros:** one rule fewer that no later change can take back; 2 parties already revoke a device and link another.
   - **Cons:** DR-12 has every validator check it; a second party that is shown one act and misses the other gives a third device's place to an attacker, who then rotates alone, where a revocation and a linking are 2 acts it reads by name.
-- A limit on the number of recovery keys
-  - **Cons:** ADR-0017 states none, and the size limit bounds the event.
 
 ### D7. The previous witnesses' receipts are counted from both forms, each witness once
 
@@ -305,25 +305,28 @@ What keripy does with a removed witness's couple once it accepts the rotation is
 
 ### D12. Each accepted case stands beside a refused one, and the reader is tested on arbitrary bytes
 
-A test of a rule gives a draft that is accepted and the same draft with one field changed that is refused under that rule, in one place, so that a rule that stops refusing turns a test red. The negative vectors DR-9 asks for are among them: a rotation that lowers the paper's weight, raises the threshold, relabels a role, lists a dropped record key, lists one record key in 2 entries, lists 33 devices, or signs for the recovery slot with a device's signature, which `kerita` refuses. The role statement's reader takes bytes from other nodes, so a property test gives it arbitrary bytes and statements with one character changed: it answers with a statement that writes back to the same bytes, or with a refusal, and never reads past the limit its caller names.
+A test of a rule gives a draft that is accepted and the same draft with one field changed that is refused under that rule, in one place, so that a rule that stops refusing turns a test red. The negative vectors DR-9 asks for are among them: a rotation that lowers the paper's weight, raises the threshold, relabels a role, lists a dropped record key, lists one record key in 2 entries, lists one next-key digest or one current key twice, lists 33 devices, signs with a recovery key or a co-signer's key of another type, lists a witness whose key is of another type, or signs for the recovery slot with a device's signature, which `kerita` refuses. The role statement's reader takes bytes from other nodes, so a property test gives it arbitrary bytes and statements with one character changed: it answers with a statement that writes back to the same bytes, or with a refusal, and never reads past the limit its caller names.
 
 **Example:** the test of the size limit.
 
 | the KEL | the last rotation |
 |---|---|
-| events and role statements of 1,048,576 bytes in sum | accepted |
-| the same, its last rotation committing to one more key | refused: over the size limit |
+| events and role statements of 67,108,864 bytes in sum | accepted |
+| the same, with one byte more before its last rotation | refused: over the size limit |
+
+The test sets the sum before the last rotation by hand, since folding a KEL of that length takes a debug build half a minute.
 
 ## ADR-0017 as it stands
 
 This change does not edit ADR-0017 and contradicts none of its decisions. Where the ADR leaves a point open, or a rule of this change goes beyond its wording, it is recorded here for the ADR's own revision.
 
-- **DR-13 leaves the size limit's value to verify.** It is 1,048,576 bytes over the texts of events and role statements, with no limit on the number of events (proposal). The crate's tests measure a KEL with its role statements, as DR-13 asks.
+- **DR-13 leaves to verify what a KEL with its role statements takes.** The crate's tests hold the size of a rotation with its role statement, for 2 devices and for 32 (proposal). The time and the memory a phone needs for a KEL at the limit stay unmeasured.
+- **The ADR bounds neither the witnesses nor the recovery keys of an identity.** Neither do the rules here, so an event may list thousands of each, and its check costs the signatures and receipts verified times the event's length. Whether to set a maximum is open, and it can be set only before the first identity, since a later one invalidates the KELs that stand.
 - **DR-16 leaves the form of the old witnesses' receipts to verify.** It is a receipt couple attached to the rotation, and `kerita`'s corpus holds the vector (proposal).
 - **DR-9 asks for negative vectors.** They are tests of this change (D12).
-- **The ADR names no form for a witness's AID.** It describes a witness as one key that never changes, and this change refuses a witness under a transferable code (proposal). The section on departures from KERI gains this rule among the rules on top of conformant events.
+- **The ADR names a witness's key type and no form for its AID.** It describes a witness as one key that never changes, and this change refuses a witness under the transferable code too (proposal). The section on departures from KERI gains this rule among the rules on top of conformant events.
+- **The ADR states that the inception sets the trait `EO`, and not that it sets it once.** This change refuses one that repeats it, which keripy accepts (D6).
 - **The ADR states that every establishment event anchors a role statement, and not that it anchors nothing else.** This change refuses a second seal (D3).
-- **DR-2 makes a device's keys P-256 keys.** This change holds validators to the key's type, which is all of DR-2 a validator sees.
 - **DR-11 and DR-26 call the AID the digest of the inception.** Validators refuse an inception under another prefix (D6).
 - **DR-11 and DR-6 describe the inception's next keys by example.** Validators hold the inception to one current key at weight 1 and to the general rules, and to no number of devices among its next keys.
 

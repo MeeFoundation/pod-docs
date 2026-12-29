@@ -126,11 +126,12 @@ The crate SHALL be a member of the workspace at `crates/kerita`, named `kerita`,
 ### Requirement: The crate holds no secret key
 No public item of the crate's product build SHALL take, hold or return a secret key. To have an event signed, the crate SHALL hand the caller the exact bytes to sign and SHALL take the signature back. A key that signs in tests SHALL be reachable only from the crate's tests.
 
-**Example:** a laptop signs a rotation of an identity's [KEL](../../../../architecture/language/kel.md); its key lives in the laptop's TPM.
+**Example:** a laptop signs a rotation of an identity's [KEL](../../../../architecture/language/kel.md); its key is an ML-DSA-65 key that the laptop keeps as a seed its TPM seals.
 
 ```
 1. the laptop's node asks the crate for the rotation's bytes to sign
-2. the TPM signs those bytes with the laptop's P-256 key; the crate never sees the key
+2. the node has the TPM unseal the seed, derives the key from it, signs those bytes
+   and wipes both; the crate never sees the seed or the key
 3. the node hands the signature to the crate, which verifies it against the
    laptop's current key and attaches it at the laptop's index
 ```

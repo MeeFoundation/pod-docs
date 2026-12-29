@@ -34,7 +34,7 @@ An `icp` or `dip` SHALL establish the AID's key state: its current keys and thei
 **Example:** the inception of an establishment-only identity, signed by one key, with 3 witnesses.
 
 ```
-k:   [phone's key (P-256)]                         kt: ["1"]
+k:   [phone's key (ML-DSA-65)]                     kt: ["1"]
 n:   [digest of phone's next key, digest of paper's key]   nt: ["1","1"]
 b:   [witness 0, witness 1, witness 2]             bt: 2
 c:   ["EO"]

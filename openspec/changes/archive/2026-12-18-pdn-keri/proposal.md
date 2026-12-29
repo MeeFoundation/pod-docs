@@ -12,7 +12,7 @@
 | the same, with the paper committed at 1/2 | accepted | refused: a recovery key weighs 1 |
 | the same, with its current threshold the count `2` | accepted | refused: a threshold is one clause of fractional weights |
 | the same, listing 2 witnesses | accepted | refused: an identity has at least 3 witnesses |
-| the same, with the tablet's record key an Ed25519 key | accepted | refused: a device's keys are P-256 keys |
+| the same, with the tablet's record key an Ed25519 key | accepted | refused: every key is an ML-DSA-65 key |
 | drops the paper | accepted | accepted, its list of changes naming the dropped recovery key |
 
 The last row is a rule for signers: a second party whose user did not choose to drop the paper refuses to sign (DR-29), and no validator can tell.
@@ -23,16 +23,16 @@ A new crate, `crates/pdn-keri`, over `kerita` alone among the workspace's crates
 
 - **The role statement** — the KERI self-addressing data that every establishment event anchors by a digest seal, its only seal. It gives each next-key digest of that event its role: recovery by paper, recovery by the service, external co-signer, or device with the device's record key (DR-14).
 - **The device id** — a digest over a domain tag, the identity's AID and the device's record key (DR-6).
-- **The rules over an establishment event**, applied once `kerita` has checked the event's position and signatures, with the roles read from the role statement of the previous establishment event (DR-8 to DR-15):
+- **The rules over an establishment event**, applied once `kerita` has checked the event's position and before it verifies a signature, but for the one rule that reads the signers, with the roles read from the role statement of the previous establishment event (DR-8 to DR-15):
   - the inception sets the trait `EO`, takes its own SAID as its AID and has one current key at weight 1, and the KEL holds no delegated event;
   - the next-key digests of an event all differ;
   - a next-key digest carried forward keeps its role, and every next key carries its role's weight: 1/2 for a device, or 1 for the sole device of an identity without an external co-signer, 1/2 for the external co-signer, 1 for a recovery key, with at most one external co-signer;
   - both thresholds are one clause of fractional weights, and the current keys of a rotation are exactly its signers, each listed once and at the weight the previous establishment event committed for it;
   - a role statement lists at most 32 devices, no record key twice, and no record key that an earlier rotation dropped;
-  - a device's key in the key set and its record key are P-256 keys (DR-2): the key of a device's slot is checked where an event carries it in the clear, as a current key, and the record key in the role statement;
+  - every key an event shows is an ML-DSA-65 key (DR-2, DR-9): its current keys, whatever their roles, the record keys in its role statement and the keys of its witnesses; a next key, which an event holds by its digest alone, is checked in the rotation that exposes it;
   - a device that stays and does not sign keeps its next-key commitment (DR-12);
-  - an event lists an odd number of witnesses, at least 3, each under a non-transferable AID, and its witness threshold is a majority of them; a section below derives the AID's form from ADR-0017;
-  - the KEL, its role statements counted, stays within 1,048,576 bytes, and an identity over a limit is invalid; a section below sets what the size counts.
+  - an event lists an odd number of witnesses, at least 3, each under a non-transferable ML-DSA-65 key as its AID, and its witness threshold is a majority of them; a section below derives the AID's form from ADR-0017;
+  - the KEL, its role statements counted, stays within 67,108,864 bytes, and an identity over a limit is invalid; a section below sets what the size counts.
 - **The previous witnesses' receipts** — a rotation also needs receipts from a majority of the witnesses the previous establishment event lists (DR-16). `kerita` counts the receipts of the list the rotation sets, and `pdn-keri` counts the previous list's, a removed witness's as a receipt couple attached to the rotation. A section below sets the rule.
 - **The rules before receipts, on their own** — the rules that apply before any receipt exists are callable apart from the receipt rule, since a witness applies them before it receipts an event (DR-3).
 - **An inception and a rotation drafted from an act** — the inception of a first device, and a rotation that takes one act or several: linking or revoking a device, a device's replacement of its own record key, adding, replacing or dropping a recovery key, changing the witnesses or the external co-signer. The draft takes its current keys and their weights from its signers' commitments (DR-11), carries every other commitment forward unchanged (DR-12) and writes the role statement, so that it passes the rules above. A refused case in the tests is a valid draft with one field changed.
@@ -42,41 +42,44 @@ A new crate, `crates/pdn-keri`, over `kerita` alone among the workspace's crates
 
 ### The size limit of a KEL
 
-The texts of a KEL's events, as their signatures cover them, and the role statements those events anchor, as their SAIDs cover them, sum to at most 1,048,576 bytes (DR-13). Signatures and receipts are outside the sum, so the sum is the same on every device, whichever receipts its copy holds, and a witness reaches it before it receipts an event, among the rules before receipts. This is the one limit on a KEL's length, and it bounds the number of its events with it.
+The texts of a KEL's events, as their signatures cover them, and the role statements those events anchor, as their SAIDs cover them, sum to at most 67,108,864 bytes, which is 64 MiB (DR-13). Signatures and receipts are outside the sum, so the sum is the same on every device, whichever receipts its copy holds, and a witness reaches it before it receipts an event, among the rules before receipts. This is the one limit on a KEL's length, and it bounds the number of its events with it.
 
-**Example:** rotation 2 of the identity KEL in `kerita`'s corpus, with 2 current P-256 keys, 3 next-key digests and 1 digest seal, is 488 bytes, and each further next-key digest adds 44; a role statement is 60 bytes, and 52 more for each device and 4 for each other key (design D2). A test of the crate holds both sizes of the table.
+The value is set by decision and not by measurement: it is a round number above a preliminary estimate of just over 50 MB, a starting point to develop and test against. Until the first identity exists it moves down if it proves too large, and up if it proves too small.
 
-| identity | a rotation with its role statement | rotations within 1,048,576 bytes |
+**Example:** a rotation that a phone and a laptop sign, with their 2 current keys, 3 next-key digests and 1 digest seal, is 5,608 bytes. A role statement is 60 bytes, or 64 from 7 devices on, and 2,612 more for each device and 4 for each other key (design D2). A test of the crate holds both sizes of the table.
+
+| identity | a rotation with its role statement | rotations within 67,108,864 bytes |
 |---|---|---|
-| 2 devices and a paper sheet | 656 bytes | about 1,600 |
-| 32 devices, an external co-signer, a paper sheet and the recovery service | 3,756 bytes | about 280 |
+| 2 devices and a paper sheet | 10,896 bytes | about 6,150 |
+| 32 devices, an external co-signer, a paper sheet and the recovery service | 90,800 bytes | about 740 |
 
 **Rejected alternatives:**
 
 - A limit of 4,096 events beside the limit in bytes.
-  - **Cons:** it never applies, so no test reaches it: 4,096 events within 1,048,576 bytes are 256 bytes each, and rotation 1 of the corpus's identity KEL, with 1 current key and 3 next-key digests, is 436 bytes before any role statement.
+  - **Cons:** the size bounds the number already: the shortest rotation, which a paper alone signs, takes 2,964 bytes with its role statement, so about 22,600 fit, and such a KEL folds in about 5 s on an Apple M4 Max; a second limit ends the KEL of an identity with 2 devices at 45 MB, two thirds of the way to the first.
 - A limit of 4,096 events alone.
   - **Pros:** an event's sequence number decides it, without the events before it; every identity makes the same number of rotations, whatever the number of its devices.
-  - **Cons:** it bounds a KEL's bytes only through its largest event, which these rules leave open in the number of witnesses, of recovery keys and of seals; at 32 devices, 4,096 rotations are at least 14 MB.
+  - **Cons:** it bounds a KEL's bytes only through its largest event, which these rules leave open in the number of witnesses and of recovery keys; at 32 devices, 4,096 rotations are about 372 MB.
 
 ### A witness's AID
 
-Every witness an establishment event lists has a non-transferable AID: a prefix that is the witness's key under a code that says the key never changes, `B` for an Ed25519 key and `1AAI` for a P-256 key. An event that lists a witness under another code is refused, by a witness too, since the rule reads the event alone.
+Every witness an establishment event lists has a non-transferable AID: a prefix that is the witness's key under a code that says the key never changes. A witness's key is an ML-DSA-65 key, as every key an event shows is, and validators check its type (DR-2, DR-9), so a witness's AID has one code, `2AAD`. An event that lists a witness under another code is refused, by a witness too, since the rule reads the event alone.
 
-ADR-0017 describes a witness as one key that never changes, and the rule holds validators to that description. Whoever retires a witness destroys the witness's key, and an identity replaces a misbehaving witness by a rotation of its own (DR-16): nothing rotates a witness's key. One leaked witness key is a failure the majority absorbs (DR-15), and the keys of an operator the user left keep their power over the positions before the change (Risk 18). No decision gives a witness a KEL. An AID that is one key, with no KEL and no rotation, is what KERI calls non-transferable, and its prefix carries the code that says so. ADR-0017 names neither the term nor the code, and KERI makes a witness's AID non-transferable by custom, so the refusal is this change's rule on top of both.
+ADR-0017 describes a witness as one key that never changes, and the rule holds validators to that description. Whoever retires a witness destroys the witness's key, and an identity replaces a misbehaving witness by a rotation of its own (DR-16): nothing rotates a witness's key. One leaked witness key is a failure the majority absorbs (DR-15), and the keys of an operator the user left keep their power over the positions before the change (Risk 18). No decision gives a witness a KEL. An AID that is one key, with no KEL and no rotation, is what KERI calls non-transferable, and its prefix carries the code that says so. ADR-0017 names the key's type and neither the term nor the code, and KERI makes a witness's AID non-transferable by custom, so the refusal of the transferable code is this change's rule on top of both.
 
 The form the previous witnesses' receipts take rests on the rule: a receipt couple is KERI's form for a non-transferable AID, verified by the prefix alone, and keripy skips a couple whose AID is transferable.
 
-**Example:** witness 0 of the identity KEL in `kerita`'s corpus, `BOsZtZhR0jEp-RtgEfP38hwCLzvrI5sRC71jJyBUK1Tv`, and the same key under the transferable code.
+**Example:** the first witness of Alice's KEL in the crate's tests, the same key under the transferable code, and an Ed25519 witness.
 
 | the witness an event lists | `kerita` | `pdn-keri` | keripy, given its couple on a rotation that removes it |
 |---|---|---|---|
-| `BOsZtZhR0jEp-RtgEfP38hwCLzvrI5sRC71jJyBUK1Tv` | accepted | accepted | verifies, keeps and serves it |
-| `DOsZtZhR0jEp-RtgEfP38hwCLzvrI5sRC71jJyBUK1Tv` | accepted | refused: a witness's AID is non-transferable | skips it |
+| `2AADAPoZ7Xuwt_96…7pVk4TINKn`, 2,608 characters | accepted | accepted | verifies, keeps and serves it |
+| `2AAEAPoZ7Xuwt_96…7pVk4TINKn` | accepted | refused: a witness's AID is non-transferable | skips it |
+| `BOsZtZhR0jEp-RtgEfP38hwCLzvrI5sRC71jJyBUK1Tv` | accepted | refused: a witness's key is an ML-DSA-65 key | verifies, keeps and serves it |
 
 **Rejected alternatives:**
 
-- No rule: `pdn-keri` takes as a witness what `kerita` takes.
+- The key's type alone: an ML-DSA-65 key under either code, `2AAD` or `2AAE`.
   - **Pros:** a prefix under either code is one key with no KEL, so nothing an honest device relies on differs.
   - **Cons:** keripy skips the couple of a removed witness whose AID is transferable, so the form of the previous witnesses' receipts holds for a part of the KELs alone; a refusal added once identities exist makes every KEL that lists such a witness invalid.
 
