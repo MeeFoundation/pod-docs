@@ -22,7 +22,7 @@ The product build of `pdn-keri` SHALL depend on no crate of the workspace but `k
 - **THEN** it passes
 
 ### Requirement: The crate keeps no state and holds no secret key
-Every function of the crate SHALL answer from its inputs alone: it SHALL read no file, open no connection, read no clock and draw no randomness. The crate SHALL hold no secret key and SHALL sign nothing: a draft SHALL come back with the bytes its signers sign, and its caller SHALL bring the signatures.
+Every function of the crate SHALL answer from its inputs alone: it SHALL read no file, open no connection, read no clock and draw no randomness, and SHALL be built without Rust's standard library, so that code reaching for one of them does not compile. The crate SHALL hold no secret key and SHALL sign nothing: a draft SHALL come back with the bytes its signers sign, and its caller SHALL bring the signatures.
 
 **Example:** Alice's phone drafts the rotation that links her laptop.
 
@@ -36,8 +36,12 @@ Every function of the crate SHALL answer from its inputs alone: it SHALL read no
 - **WHEN** a rotation is drafted
 - **THEN** the draft's message carries no signature, and the text it names is the text the signers' signatures verify over
 
+#### Scenario: Code that reaches for the standard library does not compile
+- **WHEN** a function of the crate's product build names `std::fs`, `std::time` or `std::env`
+- **THEN** the crate does not compile
+
 #### Scenario: The same inputs give the same answer
-- **WHEN** one KEL with its role statements is folded twice
+- **WHEN** one [KEL](../../../../architecture/language/kel.md) with its [role statements](../../../../architecture/language/role-statement.md) is folded twice
 - **THEN** both folds reach the same identity state
 
 ### Requirement: The crate builds for the mobile targets
