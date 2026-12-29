@@ -29,7 +29,8 @@ A new crate, `crates/pdn-keri`, over `kerita` alone among the workspace's crates
   - both thresholds are one clause of fractional weights, and the current keys of a rotation are exactly its signers, each at the weight the previous establishment event committed for it;
   - a role statement lists at most 32 devices, no record key twice, and no record key that an earlier rotation dropped;
   - a device's key in the key set and its record key are P-256 keys (DR-2): the key of a device's slot is checked where an event carries it in the clear, as a current key, and the record key in the role statement;
-  - an event lists at least 3 witnesses, each under a non-transferable AID, and its witness threshold is a majority of them; a section below derives the AID's form from ADR-0017;
+  - a device that stays and does not sign keeps its next-key commitment (DR-12);
+  - an event lists an odd number of witnesses, at least 3, each under a non-transferable AID, and its witness threshold is a majority of them; a section below derives the AID's form from ADR-0017;
   - the KEL, its role statements counted, stays within 1,048,576 bytes, and an identity over a limit is invalid; a section below sets what the size counts.
 - **The previous witnesses' receipts** — a rotation also needs receipts from a majority of the witnesses the previous establishment event lists (DR-16). `kerita` counts the receipts of the list the rotation sets, and `pdn-keri` counts the previous list's, a removed witness's as a receipt couple attached to the rotation. A section below sets the rule.
 - **The rules before receipts, on their own** — the rules that apply before any receipt exists are callable apart from the receipt rule, since a witness applies them before it receipts an event (DR-3).

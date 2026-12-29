@@ -157,11 +157,10 @@ Each rule has a refusal of its own. The rules read the event, its role statement
 - **Thresholds and weights.** The threshold of the current keys and that of the next keys are each one clause of fractional weights. A next key carries the weight of its role: 1 for a recovery key, 1/2 for the external co-signer, and for a device 1/2, or 1 where the statement lists that device alone and no external co-signer.
 - **Signers.** Every current key of a rotation signs it and exposes a next-key digest of the previous establishment event, and it carries the weight that event committed at that digest. A current key under no commitment is refused, signed or not, though KERI takes one, and a rotation that lacks the signature of one of its other current keys waits for signatures. A signature that exposes no digest, for its code or its index into the previous next keys, is no signature of a key under a commitment, as `kerita` counts none toward the previous next threshold: the rotation waits for that key's signature, so that the verdict on one event does not turn on how a signature was encoded.
 - **Roles that stay.** A next-key digest that the previous establishment event also holds keeps the role the previous statement gave it.
+- **Commitments that stay.** A device that stays, by its record key, and whose key is no current key of the rotation keeps its next-key digest (DR-12). The rule reads devices by record key and not by position, so an event may list its entries in another order.
 - **Key types.** A current key that exposes a device's digest, and the inception's current key, are P-256 keys under `1AAJ`. A record key is one by the statement's form (D2).
-- **Witnesses.** The list the event sets holds at least 3 witnesses, each under a non-transferable code, `B` or `1AAI`, and the event's witness threshold is a majority of that list: more than half.
+- **Witnesses.** The list the event sets holds an odd number of witnesses, at least 3, each under a non-transferable code, `B` or `1AAI`, and the event's witness threshold is a majority of that list: more than half.
 - **The size limit.** The texts of the KEL's events and of their role statements, this event's among them, sum to at most 1,048,576 bytes.
-
-A rotation changes the commitment of a device that did not sign it without breaking a rule: DR-9 lists no such rule for validators, the drafts carry such a commitment forward (D8), and a second party sees the change named (D10).
 
 **Example:** rotation 2 of Alice's KEL links a tablet, signed by phone key 2 and laptop key 1, each committed at 1/2; each row changes one field of it.
 
@@ -171,18 +170,20 @@ A rotation changes the commitment of a device that did not sign it without break
 | the paper committed at 1/2 | a weight other than its role's |
 | the threshold of the current keys the count `2` | a threshold that is no single clause of fractional weights |
 | the paper's digest under the role of a device | a role changed |
+| in the rotation 3 that follows, signed by the phone and the laptop, another digest under the tablet's record key | another next key for a device that stays and does not sign |
 | a 33rd device listed | more than 32 devices |
 | the tablet's record key the laptop's | a record key listed twice |
 | a second seal anchored | a seal beside the role statement's |
 | a current key that no commitment holds, beside the signers | a current key under no commitment |
 | 1 of Alice's 3 witnesses cut and none added | fewer than 3 witnesses |
+| a fourth witness added and none cut | an even number of witnesses |
 | a witness added under the code `D` | a witness under a transferable code |
 
 **Rejected alternatives:**
 
-- A rule that a device which stays and does not sign keeps its commitment (DR-12)
-  - **Pros:** 2 parties cannot move a third device's slot to a key of their own.
-  - **Cons:** 2 parties already revoke that device and link another; DR-9 names the validators' rules and this is none of them, and a rule added here is one more that no later change can take back.
+- The commitment of a device that does not sign left to the drafts, which keep it, and to the second party's prompt, which names a change
+  - **Pros:** one rule fewer that no later change can take back; 2 parties already revoke a device and link another.
+  - **Cons:** DR-12 has every validator check it; a second party that is shown one act and misses the other gives a third device's place to an attacker, who then rotates alone, where a revocation and a linking are 2 acts it reads by name.
 - A limit on the number of recovery keys
   - **Cons:** ADR-0017 states none, and the size limit bounds the event.
 
@@ -314,7 +315,6 @@ This change does not edit ADR-0017 and contradicts none of its decisions. Where 
 - **The ADR names no form for a witness's AID.** It describes a witness as one key that never changes, and this change refuses a witness under a transferable code (proposal). The section on departures from KERI gains this rule among the rules on top of conformant events.
 - **The ADR states that every establishment event anchors a role statement, and not that it anchors nothing else.** This change refuses a second seal (D3).
 - **DR-2 makes a device's keys P-256 keys.** This change holds validators to the key's type, which is all of DR-2 a validator sees.
-- **DR-12 reads as a rule for every rotation.** Validators do not refuse a rotation that changes the commitment of a device that did not sign: the drafts keep DR-12, and a second party sees the change (D6, D10).
 - **DR-11 and DR-26 call the AID the digest of the inception.** Validators refuse an inception under another prefix (D6).
 - **DR-11 and DR-6 describe the inception's next keys by example.** Validators hold the inception to one current key at weight 1 and to the general rules, and to no number of devices among its next keys.
 

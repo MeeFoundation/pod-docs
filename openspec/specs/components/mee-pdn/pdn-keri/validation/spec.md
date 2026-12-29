@@ -157,6 +157,38 @@ A next-key digest that an establishment event shares with the previous establish
 - **WHEN** a rotation carries a device's digest forward under recovery by paper
 - **THEN** the crate refuses it
 
+### Requirement: A device that stays and does not sign keeps its next-key digest
+Where an establishment event's role statement lists a record key that the previous statement also listed, and none of the event's current keys is the key behind that device's previous next-key digest, the event SHALL commit to the same digest for that record key. The crate SHALL refuse an event that commits to another one. The entries may stand in another order: the rule reads each device by its record key. A device therefore gets another next key in 2 ways alone: it signs the rotation, or it is revoked and linked again under a new record key, and a second party reads both acts in the changes of the rotation.
+
+Without the rule, one device under malware takes the identity through a second party that does not see the change: 2 signers would move a third device's place in the key set to a key of the attacker's, who then holds the weight of 2 devices.
+
+**Example:** rotation 3 of Alice's KEL, whose rotation 2 committed to keys of her phone, her laptop and her tablet at 1/2 each, and to her paper's at 1.
+
+| rotation 3 | signed by | outcome |
+|---|---|---|
+| the tablet's digest as in rotation 2 | the phone and the laptop | accepted |
+| the same entries in another order | the phone and the laptop | accepted |
+| the digest of Mallory's key under the tablet's record key | the phone and the laptop | refused: another next key for a device that stays and does not sign |
+| a new digest under the tablet's record key | the phone and the tablet | accepted: the tablet signs |
+| the tablet revoked and a watch linked | the phone and the laptop | accepted |
+| the phone's and the laptop's digests swapped | the paper | refused: another next key for a device that stays and does not sign |
+
+#### Scenario: A device that did not sign keeps its digest
+- **WHEN** a rotation signed by 2 of 3 devices holds the third device's digest as the previous event committed it
+- **THEN** the crate does not refuse it under this rule, in whatever order the entries stand
+
+#### Scenario: Another next key for a device that did not sign is refused
+- **WHEN** the same rotation holds another digest under the third device's record key
+- **THEN** the crate refuses it, where `kerita` accepts it
+
+#### Scenario: A device that signs commits to a new key
+- **WHEN** the third device is one of the rotation's signers and its digest is replaced
+- **THEN** the crate accepts the rotation
+
+#### Scenario: A recovery rotation moves no device's commitment
+- **WHEN** a rotation that the paper signs alone keeps 2 devices and swaps their digests
+- **THEN** the crate refuses it, and accepts the rotation that leaves both digests in place
+
 ### Requirement: A role statement lists at most 32 devices, and no record key twice or again
 A role statement SHALL list at most 32 devices and SHALL list no record key in 2 entries. A record key that an earlier role statement of the KEL listed and a later one left out SHALL be listed by no statement after that. The crate SHALL refuse an event whose statement breaks any of these.
 
@@ -206,8 +238,8 @@ Every current key of an establishment event SHALL be an ML-DSA-65 key (FIPS 204)
 - **WHEN** a rotation is signed by an Ed25519 key that matches the recovery service's digest, or by a P-256 key that matches the co-signer's
 - **THEN** the crate refuses the rotation, where `kerita` accepts it, and accepts the same rotation under an ML-DSA-65 key
 
-### Requirement: An event lists at least 3 witnesses under non-transferable ML-DSA-65 keys, with a majority as its threshold
-The witness list an establishment event sets SHALL hold at least 3 witnesses, each under a non-transferable ML-DSA-65 key, `2AAD`, and the event's witness threshold SHALL be a majority of that list: the smallest count above half. The crate SHALL refuse an event that breaks any of these.
+### Requirement: An event lists an odd number of witnesses, at least 3, under non-transferable ML-DSA-65 keys, with a majority as its threshold
+The witness list an establishment event sets SHALL hold an odd number of witnesses, at least 3, each under a non-transferable ML-DSA-65 key, `2AAD`, and the event's witness threshold SHALL be a majority of that list: the smallest count above half. The crate SHALL refuse an event that breaks any of these. An even number tolerates no more failures than one witness fewer, and it lets 2 rotations that race split the witnesses in halves: of 4 witnesses under threshold 3, each rotation collects 2 receipts and neither completes.
 
 **Example:** establishment events of Alice's KEL.
 
@@ -215,10 +247,10 @@ The witness list an establishment event sets SHALL hold at least 3 witnesses, ea
 |---|---|---|
 | 3 witnesses under `2AAD` | 2 | accepted |
 | 5 witnesses under `2AAD` | 3 | accepted |
-| 4 witnesses under `2AAD` | 3 | accepted |
 | 3 witnesses under `2AAD` | 3 | refused: a threshold other than a majority |
 | 3 witnesses under `2AAD` | 1 | refused: a threshold other than a majority |
 | 2 witnesses under `2AAD` | 2 | refused: fewer than 3 witnesses |
+| 4 witnesses under `2AAD` | 3 | refused: an even number of witnesses |
 | 2 witnesses under `2AAD` and an Ed25519 one under `B`, or a P-256 one under `1AAI` | 2 | refused: a witness under another code |
 | 2 witnesses under `2AAD` and one under `2AAE`, the transferable code | 2 | refused: a witness under another code |
 
@@ -233,6 +265,10 @@ The witness list an establishment event sets SHALL hold at least 3 witnesses, ea
 #### Scenario: A rotation that cuts to 2 witnesses is refused
 - **WHEN** a rotation cuts 1 of 3 witnesses and adds none
 - **THEN** the crate refuses it
+
+#### Scenario: An even number of witnesses is refused
+- **WHEN** a rotation adds a fourth witness to 3 and cuts none, with witness threshold 3, or an inception is drafted with 4 witnesses
+- **THEN** the crate refuses the rotation, where `kerita` accepts it, and does not draft the inception
 
 #### Scenario: A threshold of every witness is refused
 - **WHEN** an event sets a list of 3 witnesses with witness threshold 3

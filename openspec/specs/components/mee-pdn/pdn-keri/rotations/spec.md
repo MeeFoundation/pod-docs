@@ -142,7 +142,7 @@ The rotation that links a watch, given with a role statement it does not anchor,
 
 #### Scenario: A commitment changed without its key's signature is read
 - **WHEN** a rotation signed by 2 of 3 devices holds another next-key digest for the third, under the third's record key
-- **THEN** the changes list the third device as one whose commitment changed although its key did not sign
+- **THEN** the changes list the third device as one whose commitment changed although its key did not sign, though the rules refuse that rotation
 
 ### Requirement: The KELs the crate drafts are accepted by keripy
 The crate's tests SHALL write the KELs they draft, signed and with their receipts attached, to a corpus the oracle of `kerita` folds in keripy at the commit it pins. keripy SHALL accept every message of those KELs, and the key state keripy reaches after each SHALL be the one `kerita` reaches. The committed corpus SHALL be the one the tests write, and a KEL of the corpus SHALL hold a rotation that removes a majority of the previous witnesses and carries their receipt couples.
