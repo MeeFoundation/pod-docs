@@ -2,12 +2,12 @@
 
 ## Purpose
 
-How kerita reads and writes key events: one protocol version, one body and one domain, the codes of the subset of KERI the crate holds, a parse that is bounded before it reads, and an event that comes back as the bytes it was read from. Each primitive in an event is read by [kerita-cesr](../../kerita-cesr/primitives/spec.md); this spec says which an event of the subset may carry.
+How kerita reads and writes key events: one protocol version, one body and one domain, the codes of the subset of KERI the crate holds, a parse that is bounded before it reads, and an event that comes back as the bytes it was read from. Each [primitive](../../../../architecture/language/cesr-primitive.md) in an event is read by [kerita-cesr](../../kerita-cesr/primitives/spec.md); this spec says which an event of the subset may carry.
 
 ## Requirements
 
 ### Requirement: Events are KERI 2.00 in the native CESR body, in the text domain
-The crate SHALL read and write key events of KERI protocol version 2.00 whose body is the native CESR fixed-field body under CESR genus version 2.00, in the text domain. It SHALL refuse every other event as unsupported — another protocol version, another body kind, a version field without a genus version, the binary domain — and SHALL keep that refusal apart from the refusal of an event that is malformed. A message MAY follow the genus-version code a stream carries to name the CESR version of what follows it: the crate SHALL read past one naming CESR 2.00, `-_AAACAA`, and SHALL refuse as unsupported one naming another version, and a second code right after the first, as keripy reads no native message past either.
+The crate SHALL read and write key events of KERI protocol version 2.00 whose body is the native CESR fixed-field body under CESR genus version 2.00, in the [text domain](../../../../architecture/language/text-domain.md). It SHALL refuse every other event as unsupported — another protocol version, another body kind, a version field without a genus version, the binary domain — and SHALL keep that refusal apart from the refusal of an event that is malformed. A message MAY follow the [genus-version code](../../../../architecture/language/genus-version-code.md) a stream carries to name the CESR version of what follows it: the crate SHALL read past one naming CESR 2.00, `-_AAACAA`, and SHALL refuse as unsupported one naming another version, and a second code right after the first, as keripy reads no native message past either.
 
 **Example:** one inception, as 4 producers write it.
 
@@ -49,7 +49,7 @@ The crate SHALL read and write key events of KERI protocol version 2.00 whose bo
 - **THEN** it refuses the event as malformed, not as unsupported
 
 ### Requirement: The crate reads and writes the events, attachments and algorithms of the subset alone
-The crate SHALL read and write the events `icp`, `rot`, `ixn`, `dip`, `drt` and `rct`, and the attachments they carry in the subset: the controller's indexed signatures, the [witnesses](../../../../architecture/language/witness.md)' indexed signatures, non-transferable [receipt](../../../../architecture/language/receipt.md) couples, and the seal source couple that names a delegator's approving event. The seals SHALL be the [digest seal](../../../../architecture/language/digest-seal.md) and the [key event seal](../../../../architecture/language/key-event-seal.md). The key types SHALL be Ed25519, P-256 (ECDSA over secp256r1) and ML-DSA-65 (FIPS 204, pure, with an empty context), each transferable and non-transferable, with their signatures in plain, indexed and dual-indexed form, and the one digest SHALL be Blake3-256. Every other event type, attachment, seal, key type, signature type and digest type SHALL be refused as unsupported.
+The crate SHALL read and write the events `icp`, `rot`, `ixn`, `dip`, `drt` and `rct`, and the attachments they carry in the subset: the controller's [indexed signatures](../../../../architecture/language/indexed-signature.md), the [witnesses](../../../../architecture/language/witness.md)' indexed signatures, [non-transferable](../../../../architecture/language/non-transferable.md) [receipt](../../../../architecture/language/receipt.md) couples, and the [seal source couple](../../../../architecture/language/seal-source-couple.md) that names a [delegator](../../../../architecture/language/delegation.md)'s approving event. The seals SHALL be the [digest seal](../../../../architecture/language/digest-seal.md) and the [key event seal](../../../../architecture/language/key-event-seal.md). The key types SHALL be Ed25519, P-256 (ECDSA over secp256r1) and ML-DSA-65 (FIPS 204, pure, with an empty context), each transferable and non-transferable, with their signatures in plain, indexed and dual-indexed form, and the one digest SHALL be Blake3-256. Every other event type, attachment, seal, key type, signature type and digest type SHALL be refused as unsupported.
 
 **Example:** codes the crate meets in a [KEL](../../../../architecture/language/kel.md), and what it does with each.
 
@@ -82,11 +82,11 @@ The crate SHALL read and write the events `icp`, `rot`, `ixn`, `dip`, `drt` and 
 - **THEN** the crate refuses the event as unsupported
 
 #### Scenario: A digest other than Blake3-256 is refused as unsupported
-- **WHEN** an event's SAID is a SHA2-256 digest
+- **WHEN** an event's [SAID](../../../../architecture/language/said.md) is a SHA2-256 digest
 - **THEN** the crate refuses the event as unsupported
 
 ### Requirement: A parse is bounded before it reads
-The crate SHALL take the limits on what it reads from its caller, and SHALL check every group's declared size against them before reading any of the group's content. A group declared larger than a limit, or larger than the bytes present, SHALL be refused without its content being read. A weighted threshold is one primitive of the body rather than a group, bounded by the body's limit alone, and SHALL be read and checked in time linear in its weights. The bytes past an event or a message SHALL not be read: a caller's buffer may hold the next message, or bytes that are no text at all.
+The crate SHALL take the limits on what it reads from its caller, and SHALL check every group's declared size against them before reading any of the group's content. A group declared larger than a limit, or larger than the bytes present, SHALL be refused without its content being read. A weighted [threshold](../../../../architecture/language/threshold.md) is one primitive of the body rather than a group, bounded by the body's limit alone, and SHALL be read and checked in time linear in its weights. The bytes past an event or a message SHALL not be read: a caller's buffer may hold the next message, or bytes that are no text at all.
 
 **Example:** a key list declared by a modified node, against a caller's limit of 32 P-256 keys of 12 quadlets each, 384 quadlets.
 
@@ -98,7 +98,7 @@ The crate SHALL take the limits on what it reads from its caller, and SHALL chec
 
 #### Scenario: An oversized group is refused before its content is read
 - **WHEN** a key list declares a size above the caller's limit
-- **THEN** the crate refuses the event having read only the list's count code
+- **THEN** the crate refuses the event having read only the list's [count code](../../../../architecture/language/count-code.md)
 
 #### Scenario: A group larger than the bytes present is refused
 - **WHEN** a group declares more quadlets than the input holds
@@ -140,11 +140,11 @@ An event the crate reads SHALL encode back to the same bytes, and an event whose
 - **THEN** the event's text reads back as the same event
 
 #### Scenario: A draft field the event type does not carry is refused
-- **WHEN** a draft for an event type carries a field that type does not carry, such as a delegator for an inception or keys for an interaction event, or drafts a receipt
+- **WHEN** a draft for an event type carries a field that type does not carry, such as a delegator for an inception or keys for an [interaction event](../../../../architecture/language/interaction-event.md), or drafts a receipt
 - **THEN** the crate refuses to build it
 
 ### Requirement: An event's prefix keeps the rules keripy checks as it reads the event
-The crate SHALL refuse as invalid, as it reads the event and before any key state, an event whose prefix breaks a rule keripy checks as it reads an event: a prefix under a code no AID takes, which within the subset is every code but `D`, `B`, `1AAJ`, `1AAI` and `E`, an ML-DSA-65 key being refused as unsupported instead; a delegated inception or delegated rotation whose prefix is not self-addressing; an inception or delegated inception under a basic prefix that does not list that prefix as its one key under a current threshold of 1; an establishment event under a non-transferable prefix that lists a next-key digest, a witness or a seal; and a delegated inception whose delegator is under a code no AID takes. An event the crate builds SHALL keep these rules, since it reads back as itself.
+The crate SHALL refuse as invalid, as it reads the event and before any [key state](../../../../architecture/language/key-state.md), an event whose prefix breaks a rule keripy checks as it reads an event: a prefix under a code no [AID](../../../../architecture/language/aid.md) takes, which within the subset is every code but `D`, `B`, `1AAJ`, `1AAI` and `E`, an ML-DSA-65 key being refused as unsupported instead; a delegated inception or delegated rotation whose prefix is not self-addressing; an inception or delegated inception under a basic prefix that does not list that prefix as its one key under a current threshold of 1; an [establishment event](../../../../architecture/language/establishment-event.md) under a non-transferable prefix that lists a [next-key digest](../../../../architecture/language/next-key-digest.md), a witness or a seal; and a delegated inception whose delegator is under a code no AID takes. An event the crate builds SHALL keep these rules, since it reads back as itself.
 
 **Example:** keripy's inception from `test_kever`, the crate's inception under another key's basic prefix, and the inception of that key.
 

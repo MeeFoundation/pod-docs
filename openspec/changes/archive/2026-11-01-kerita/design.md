@@ -133,7 +133,7 @@ let next = KeyState::accept(state.as_ref(), &message, Context {
 
 ### D5. CESR primitives from a fork of `cesr-rs`, on the workspace's RustCrypto
 
-The `cesr` module, kerita-cesr's (D13), is taken from `cesr-rs` at one commit, trimmed to the codes of the subset, given keripy's codes for ML-DSA-65, and moved onto `p256` 0.14, `ed25519-dalek` 3, `ml-dsa` 0.1 and `blake3`. `UPSTREAM.md` names the commit and lists every divergence; `NOTICE` keeps the attribution. The fork's tests come with it wherever their codes are within the subset, and each of their vectors enters the corpus only once the oracle reproduces it (D10).
+The `cesr` module, kerita-cesr's (D13), is taken from `cesr-rs` at one commit with its code tables whole, read through a facade that answers every code outside the subset as unsupported, given keripy's codes for ML-DSA-65, and moved onto `p256` 0.14, `ed25519-dalek` 3, `ml-dsa` 0.1 and `blake3`. `UPSTREAM.md` names the commit and lists every divergence; `NOTICE` keeps the attribution. The fork's tests come with it wherever their codes are within the subset, and each of their vectors enters the corpus only once the oracle reproduces it (D10).
 
 **Example:** the dependencies of `cesr-rs`'s crypto feature, and the fork's.
 
@@ -327,11 +327,11 @@ CESR and KERI are two specifications: CESR encodes primitives, indexed signature
 
 | part | crate |
 |---|---|
-| `src/cesr/`, `primitive.rs`, `count.rs`, `number.rs`, `signature.rs`, `subset.rs`, `UPSTREAM.md` | `kerita-cesr` |
+| `src/cesr/`, `primitive.rs`, `bext.rs`, `count.rs`, `number.rs`, `signature.rs`, `subset.rs`, `UPSTREAM.md` | `kerita-cesr` |
 | `event.rs`, `message.rs`, `threshold.rs`, `state.rs`, `annotate.rs`, `oracle/`, `fuzz/` | `kerita` |
 | the vectors of `matter`, `indexer` and `counter`, and those of `cesr-rs` | `kerita-cesr`'s corpus |
 | the vectors of events, KELs and streams, the crate's KELs and the fuzz inputs | `kerita`'s corpus |
-| the rules of ADR-0017 over key state, the proof of duplicity if the platform's | `pdn-keri`, which does not exist yet |
+| the rules of ADR-0017 over key state, the proof of duplicity if the platform's | `pdn-keri` |
 
 The specs of kerita-cesr, `components/mee-pdn/kerita-cesr/crate` and `components/mee-pdn/kerita-cesr/primitives`, were written in the spec tree with the split; this change's deltas hold kerita's four.
 
@@ -343,7 +343,8 @@ The specs of kerita-cesr, `components/mee-pdn/kerita-cesr/crate` and `components
 - An oracle and a fuzz workspace for each crate
   - **Cons:** 2 images at one pin, 2 locks to audit and 2 nightly steps, for a harvest that already yields both crates' vectors in one run.
 - A refusal type of each crate's own
-  - **Cons:** every `?` across the boundary needs a conversion, and kerita's callers would match 2 types for one input.
+  - **Pros:** each crate answers the categories it raises alone; the over-limit and invalid refusals are raised by `kerita` and never by `kerita-cesr`.
+  - **Cons:** kerita's callers would match 2 types, that of the primitives it re-exports and its own.
 
 ## ADR-0017 as it stands
 

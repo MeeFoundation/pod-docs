@@ -2,12 +2,12 @@
 
 ## Purpose
 
-The rules [ADR-0017](../../../../architecture/adr/0017-keri-identity-layer.md) sets over the establishment events of an identity's [KEL](../../../../architecture/language/kel.md), which every device and every [witness](../../../../architecture/language/witness.md) applies on top of [kerita](../../kerita/key-state/spec.md)'s validation: the rules that read no receipt, the receipts of the previous witnesses, and the order in which an event is refused or waits.
+The rules [ADR-0017](../../../../architecture/adr/0017-keri-identity-layer.md) sets over the [establishment events](../../../../architecture/language/establishment-event.md) of an identity's [KEL](../../../../architecture/language/kel.md), which every device and every [witness](../../../../architecture/language/witness.md) applies on top of [kerita](../../kerita/key-state/spec.md)'s validation: the rules that read no [receipt](../../../../architecture/language/receipt.md), the receipts of the previous witnesses, and the order in which an event is refused or waits.
 
 ## Requirements
 
 ### Requirement: An identity state is a fold of the KEL with its role statements
-The crate SHALL fold a KEL, given as its establishments in order, into an identity state: the [key state](../../../../architecture/language/key-state.md) `kerita` reaches after the latest accepted event, that event's [role statement](../../../../architecture/language/role-statement.md), the [record keys](../../../../architecture/language/record-key.md) that rotations dropped, the accepted events' SAIDs, and the bytes the size limit has counted. The crate SHALL need nothing else of the accepted events, so that a node folds a KEL holding one establishment of it in memory at a time. Given a state and the establishment that follows it, or no state and an inception, the crate SHALL answer with the next state or with a verdict, and beside a verdict SHALL hand back the state it was given, unchanged. A fold SHALL go on from any state it is given; the first establishment that is refused or waits SHALL stop it, and the crate SHALL hand back the state it reached beside that verdict. A verdict SHALL be one of `kerita`'s, passed on unchanged, or one of 2 of the crate's: the event waits for receipts of the previous witnesses, or the event is refused under a rule, which the verdict names.
+The crate SHALL fold a KEL, given as its establishments in order, into an identity state: the [key state](../../../../architecture/language/key-state.md) `kerita` reaches after the latest accepted event, that event's [role statement](../../../../architecture/language/role-statement.md), the [record keys](../../../../architecture/language/record-key.md) that rotations dropped, the accepted events' [SAIDs](../../../../architecture/language/said.md), and the bytes the size limit has counted. The crate SHALL need nothing else of the accepted events, so that a node folds a KEL holding one establishment of it in memory at a time. Given a state and the establishment that follows it, or no state and an inception, the crate SHALL answer with the next state or with a verdict, and beside a verdict SHALL hand back the state it was given, unchanged. A fold SHALL go on from any state it is given; the first establishment that is refused or waits SHALL stop it, and the crate SHALL hand back the state it reached beside that verdict. A verdict SHALL be one of `kerita`'s, passed on unchanged, or one of 2 of the crate's: the event waits for receipts of the previous witnesses, or the event is refused under a rule, which the verdict names.
 
 **Example:** Alice's KEL of an inception and 2 rotations, given to Bob's phone one event at a time, then again after a restart.
 
@@ -38,7 +38,7 @@ The crate SHALL fold a KEL, given as its establishments in order, into an identi
 - **THEN** the crate answers with `kerita`'s verdict that the event waits for the prior event
 
 ### Requirement: An identity's KEL holds an inception and rotations, under the establishment-only trait
-The inception of an identity SHALL be an `icp` that sets the trait `EO` once and no other, under an AID that is the inception's own SAID, with one current key at weight 1, and every later event SHALL be a `rot`. The crate SHALL refuse a `dip`, a `drt`, an inception without `EO`, one that repeats it, which `kerita` accepts as keripy does, an inception under another AID, and an inception with more than one current key or with a current key at another weight.
+The inception of an identity SHALL be an `icp` that sets the [trait](../../../../architecture/language/configuration-trait.md) `EO` once and no other, under an [AID](../../../../architecture/language/aid.md) that is the inception's own SAID, with one current key at weight 1, and every later event SHALL be a `rot`. The crate SHALL refuse a `dip`, a `drt`, an inception without `EO`, one that repeats it, which `kerita` accepts as keripy does, an inception under another AID, and an inception with more than one current key or with a current key at another weight.
 
 **Example:** inceptions of Alice's identity, whose first device is her phone.
 
@@ -65,7 +65,7 @@ The inception of an identity SHALL be an `icp` that sets the trait `EO` once and
 - **THEN** the crate refuses it, where `kerita` accepts it
 
 #### Scenario: An inception under its key as its AID is refused
-- **WHEN** an inception names its one current key, an Ed25519 key, as its AID, under the count 1 as its threshold, which `kerita` accepts
+- **WHEN** an inception names its one current key, an Ed25519 key, as its AID, under the count 1 as its [threshold](../../../../architecture/language/threshold.md), which `kerita` accepts
 - **THEN** the crate refuses it
 
 #### Scenario: A delegated rotation is refused
@@ -113,7 +113,7 @@ The threshold of an establishment event's current keys and that of its next keys
 - **THEN** the crate refuses it, where `kerita` accepts it
 
 ### Requirement: The current keys of a rotation are its signers, at the weights committed for them
-Every current key of a rotation SHALL sign the rotation and SHALL expose a next-key digest of the previous establishment event, and its weight in the rotation SHALL be the weight that event committed at that digest. A rotation that lacks the signature of one of its current keys SHALL wait for signatures, and a signature that exposes no digest SHALL count as no signature of a key under a commitment of the previous event. The crate SHALL refuse a rotation with a current key under no commitment of the previous event, whether or not that key has signed, since no signature would make it acceptable, and with a current key at another weight than its commitment's.
+Every current key of a rotation SHALL sign the rotation and SHALL expose a [next-key digest](../../../../architecture/language/next-key-digest.md) of the previous establishment event, and its weight in the rotation SHALL be the weight that event committed at that digest. A rotation that lacks the signature of one of its current keys SHALL wait for signatures, and a signature that exposes no digest SHALL count as no signature of a key under a commitment of the previous event. The crate SHALL refuse a rotation with a current key under no commitment of the previous event, whether or not that key has signed, since no signature would make it acceptable, and with a current key at another weight than its commitment's.
 
 A current key SHALL stand in the event once, and the crate SHALL refuse a rotation that lists one again, whether or not every copy has signed. A copy adds no weight, since `kerita` counts each digest a signature exposes once, and it brings one more signature to verify over a longer text: without the rule, one key listed 1,000 times is accepted after 1,000 checks. With it, a rotation lists no more current keys than the previous event has next-key digests.
 
@@ -279,7 +279,7 @@ Every current key of an establishment event SHALL be an ML-DSA-65 key (FIPS 204)
 - **THEN** the crate refuses the rotation, where `kerita` accepts it, and accepts the same rotation under an ML-DSA-65 key
 
 ### Requirement: An event lists an odd number of witnesses, at least 3, under non-transferable ML-DSA-65 keys, with a majority as its threshold
-The witness list an establishment event sets SHALL hold an odd number of witnesses, at least 3, each under a non-transferable ML-DSA-65 key, `2AAD`, and the event's witness threshold SHALL be a majority of that list: the smallest count above half. The crate SHALL refuse an event that breaks any of these. An even number tolerates no more failures than one witness fewer, and it lets 2 rotations that race split the witnesses in halves: of 4 witnesses under threshold 3, each rotation collects 2 receipts and neither completes.
+The witness list an establishment event sets SHALL hold an odd number of witnesses, at least 3, each under a [non-transferable](../../../../architecture/language/non-transferable.md) ML-DSA-65 key, `2AAD`, and the event's witness threshold SHALL be a majority of that list: the smallest count above half. The crate SHALL refuse an event that breaks any of these. An even number tolerates no more failures than one witness fewer, and it lets 2 rotations that race split the witnesses in halves: of 4 witnesses under threshold 3, each rotation collects 2 receipts and neither completes.
 
 **Example:** establishment events of Alice's KEL.
 
@@ -319,7 +319,7 @@ The witness list an establishment event sets SHALL hold an odd number of witness
 - **THEN** the crate refuses it, where `kerita` accepts it
 
 ### Requirement: A KEL with its role statements stays within 67,108,864 bytes
-The texts of a KEL's events, as their signatures cover them, and the texts of the role statements those events anchor SHALL sum to at most 67,108,864 bytes. Signatures and [receipts](../../../../architecture/language/receipt.md) SHALL stay outside the sum. The crate SHALL refuse the event that takes the sum past the limit, and the answer SHALL be the same whichever signatures and receipts the event's message carries.
+The texts of a KEL's events, as their signatures cover them, and the texts of the role statements those events anchor SHALL sum to at most 67,108,864 bytes. Signatures and receipts SHALL stay outside the sum. The crate SHALL refuse the event that takes the sum past the limit, and the answer SHALL be the same whichever signatures and receipts the event's message carries.
 
 The value is a starting point to develop and test against, not the result of a measurement: a preliminary estimate for ML-DSA-65 keys came to a little over 50 MB, and 67,108,864 bytes, 64 MiB, is a round number above it (ADR-0017, DR-13). It moves down if it proves too large and up if it proves too small. Signatures and receipts stay outside the sum because 2 devices can hold different receipts of the same events and would otherwise answer differently about one KEL. A KEL at the limit therefore takes more storage than the limit: about 203 MB for ordinary rotations of 2 devices under 3 witnesses. The number of events has no limit of its own, since the size bounds it: the shortest rotation, signed by a paper alone, takes 2,964 bytes with its role statement, so about 22,600 of them fit.
 
@@ -346,7 +346,7 @@ The limit bounds the length of a KEL and not the work of checking one. Every key
 - **THEN** the sum after it is the same both times
 
 ### Requirement: A rotation needs receipts from a majority of the previous witnesses
-A rotation SHALL be accepted only once the witnesses whose receipts it carries include a majority of the witnesses the previous establishment event lists, beside the receipts `kerita` counts against the list the rotation sets. A witness SHALL count by an indexed signature that verifies into the list the rotation sets, or by a receipt couple attached to the rotation whose AID one of the 2 lists holds and whose signature verifies under that AID; it SHALL count once, whichever forms its receipt comes in. A couple under an AID that neither list holds SHALL count for nothing and SHALL not be verified. A rotation short of that majority SHALL get the verdict that it waits for receipts of the previous witnesses. An inception has no previous list.
+A rotation SHALL be accepted only once the witnesses whose receipts it carries include a majority of the witnesses the previous establishment event lists, beside the receipts `kerita` counts against the list the rotation sets. A witness SHALL count by an [indexed signature](../../../../architecture/language/indexed-signature.md) that verifies into the list the rotation sets, or by a receipt couple attached to the rotation whose AID one of the 2 lists holds and whose signature verifies under that AID; it SHALL count once, whichever forms its receipt comes in. A couple under an AID that neither list holds SHALL count for nothing and SHALL not be verified. A rotation short of that majority SHALL get the verdict that it waits for receipts of the previous witnesses. An inception has no previous list.
 
 **Example:** rotation 13 of Alice's KEL moves her from Tellipod's witnesses T1, T2 and T3 to her company's A1, A2 and A3, with witness threshold 2.
 

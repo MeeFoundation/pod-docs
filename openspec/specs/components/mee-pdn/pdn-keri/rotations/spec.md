@@ -7,7 +7,7 @@ The events of an identity's [KEL](../../../../architecture/language/kel.md) that
 ## Requirements
 
 ### Requirement: An inception is drafted for a first device
-The crate SHALL draft an identity's inception from the first device's key, the digest of that device's next key, its [record key](../../../../architecture/language/record-key.md), the digests of the recovery keys, each with its kind, and the witnesses. The draft SHALL be an `icp` with the trait `EO`, the device's key as its one current key at weight 1, next keys under the weights of their roles, the witnesses with a majority as their threshold, and the digest seal of its [role statement](../../../../architecture/language/role-statement.md). The crate SHALL give the draft with its role statement and the text the first device signs.
+The crate SHALL draft an identity's inception from the first device's key, the digest of that device's next key, its [record key](../../../../architecture/language/record-key.md), the digests of the recovery keys, each with its kind, and the witnesses. The draft SHALL be an `icp` with the [trait](../../../../architecture/language/configuration-trait.md) `EO`, the device's key as its one current key at weight 1, next keys under the weights of their roles, the witnesses with a majority as their [threshold](../../../../architecture/language/threshold.md), and the [digest seal](../../../../architecture/language/digest-seal.md) of its [role statement](../../../../architecture/language/role-statement.md). The crate SHALL give the draft with its role statement and the text the first device signs.
 
 **Example:** Alice creates her identity on her phone, with a paper sheet and Tellipod's 3 witnesses.
 
@@ -21,14 +21,14 @@ The crate SHALL draft an identity's inception from the first device's key, the d
 
 #### Scenario: A drafted inception passes the rules before receipts
 - **WHEN** the crate drafts an inception for a device with a paper sheet and 3 witnesses, and the device's signature is attached
-- **THEN** the rules before receipts answer with the key state at 0
+- **THEN** the rules before receipts answer with the [key state](../../../../architecture/language/key-state.md) at 0
 
 #### Scenario: An inception with 2 witnesses is not drafted
 - **WHEN** an inception is asked for with 2 witnesses
 - **THEN** the crate refuses to draft it, under the rule on witnesses
 
 ### Requirement: A rotation is drafted from its signers and its acts
-The crate SHALL draft a rotation from the previous identity state, its signers and its acts. A signer SHALL name the next-key digest it exposes, the key behind that digest, and the digest of its next key, or none when its entry leaves with the rotation. An act SHALL be one of: link a device, by the digest of its key and its record key; revoke a device, by its record key; replace a device's record key; add a recovery key of a kind, replace one, or drop one; set the external co-signer or drop it; change the witnesses, by those removed and those added. One rotation SHALL take several acts.
+The crate SHALL draft a rotation from the previous identity state, its signers and its acts. A signer SHALL name the [next-key digest](../../../../architecture/language/next-key-digest.md) it exposes, the key behind that digest, and the digest of its next key, or none when its entry leaves with the rotation. An act SHALL be one of: link a device, by the digest of its key and its record key; revoke a device, by its record key; replace a device's record key; add a recovery key of a kind, replace one, or drop one; set the external co-signer or drop it; change the witnesses, by those removed and those added. One rotation SHALL take several acts.
 
 The draft's current keys SHALL be its signers' keys, in the order of the digests they expose, each at the weight the previous event committed for it. Its next keys SHALL keep the order of the previous event's: a signer's digest replaced in place, an entry that an act drops left out, every other commitment carried forward unchanged, and what the acts add at the end. The next keys SHALL carry the weights of their roles in the result, and the witness threshold SHALL be a majority of the list the rotation sets. The crate SHALL give the draft with its role statement and the text its signers sign.
 
@@ -93,7 +93,7 @@ The crate SHALL take each next key of a draft — an inception's, a signer's or 
 | the phone | the digest of a P-256 key | taken: the later rotation that this key signs is refused |
 
 #### Scenario: A next key of another type is refused before there is a draft
-- **WHEN** a commitment is made from a P-256 key, from an Ed25519 key, or from an ML-DSA-65 key under the non-transferable code `2AAD`
+- **WHEN** a commitment is made from a P-256 key, from an Ed25519 key, or from an ML-DSA-65 key under the [non-transferable](../../../../architecture/language/non-transferable.md) code `2AAD`
 - **THEN** the crate refuses it, where it makes the commitment of an ML-DSA-65 key under `2AAE`
 
 #### Scenario: A received digest makes the commitment its key makes
@@ -109,7 +109,7 @@ The crate SHALL take each next key of a draft — an inception's, a signer's or 
 - **THEN** the crate accepts the first rotation and refuses the second, as it drafts it and as it validates it
 
 ### Requirement: A witness's receipt is attached in the form its list takes
-Given an event's message, the witness list of the previous establishment event, a witness's AID and its signature over the event, the crate SHALL attach the receipt: as an indexed signature at the witness's index where the list the event sets holds the witness, and as a receipt couple, the witness's AID and its signature, where only the previous list holds it. The crate SHALL refuse an AID that neither list holds and a signature that does not verify under the AID.
+Given an event's message, the witness list of the previous [establishment event](../../../../architecture/language/establishment-event.md), a witness's [AID](../../../../architecture/language/aid.md) and its signature over the event, the crate SHALL attach the receipt: as an [indexed signature](../../../../architecture/language/indexed-signature.md) at the witness's index where the list the event sets holds the witness, and as a receipt couple, the witness's AID and its signature, where only the previous list holds it. The crate SHALL refuse an AID that neither list holds and a signature that does not verify under the AID.
 
 **Example:** receipts of rotation 13 of Alice's KEL, which moves her from T1, T2 and T3 to A1, A2 and A3.
 
@@ -137,7 +137,7 @@ Given an event's message, the witness list of the previous establishment event, 
 - **THEN** the crate refuses it
 
 ### Requirement: The changes of a rotation are read from the rotation and the previous event
-From a rotation, its role statement and the previous identity state, the crate SHALL give what the rotation changes: the devices linked and those revoked, each by its record key and its [device id](../../../../architecture/language/device-id.md), and a linked one also with its next-key digest; the devices that stay and whose next-key digest changed although their key did not sign; the witnesses added and those removed, and the witness threshold before and after; the external co-signer's next-key digest before and after, and whether its key signed; for each kind of recovery key, the next-key digests that left and those that came; and whether the rotation commits again to every recovery key, which SHALL hold when no recovery key's digest left. The crate SHALL read the changes of a rotation whether or not the rotation passes the rules. It SHALL refuse to read them for a rotation that does not follow the previous identity state — another AID, a prior other than the state's latest event, or a sequence number other than the next — and for a role statement the rotation does not anchor by its one digest seal.
+From a rotation, its role statement and the previous identity state, the crate SHALL give what the rotation changes: the devices linked and those revoked, each by its record key and its [device id](../../../../architecture/language/device-id.md), and a linked one also with its next-key digest; the devices that stay and whose next-key digest changed although their key did not sign; the witnesses added and those removed, and the witness threshold before and after; the external co-signer's next-key digest before and after, and whether its key signed; for each kind of recovery key, the next-key digests that left and those that came; and whether the rotation commits again to every recovery key, which SHALL hold when no recovery key's digest left. The crate SHALL read the changes of a rotation whether or not the rotation passes the rules. It SHALL refuse to read them for a rotation that does not follow the previous identity state — another AID, a prior other than the state's latest event, or a [sequence number](../../../../architecture/language/sequence-number.md) other than the next — and for a role statement the rotation does not anchor by its one digest seal.
 
 A device that signs the rotation, the one that asks as much as the second party, SHALL be able to give its own entry as it reads: its record key in the rotation and the key commitment of the next key it made. The crate SHALL then refuse to read the changes unless the role statement holds one entry under that record key and the rotation commits it by that digest. No other party can make this check: only the device knows which key it made, and the rules accept a rotation that commits a signer's entry to another party's key. A reader without an entry in the rotation gives none: the external co-signer, whose digest stands among the changes, or a device that leaves with the rotation.
 

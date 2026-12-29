@@ -2,12 +2,12 @@
 
 ## Purpose
 
-The [role statement](../../../../architecture/language/role-statement.md) that every establishment event of an identity's [KEL](../../../../architecture/language/kel.md) anchors, which gives each next key its role and each device its [record key](../../../../architecture/language/record-key.md), and the [device id](../../../../architecture/language/device-id.md) derived from it ([ADR-0017](../../../../architecture/adr/0017-keri-identity-layer.md) DR-6, DR-14): its form in bytes, what its reader refuses, and how an event is tied to it.
+The [role statement](../../../../architecture/language/role-statement.md) that every [establishment event](../../../../architecture/language/establishment-event.md) of an identity's [KEL](../../../../architecture/language/kel.md) anchors, which gives each next key its role and each device its [record key](../../../../architecture/language/record-key.md), and the [device id](../../../../architecture/language/device-id.md) derived from it ([ADR-0017](../../../../architecture/adr/0017-keri-identity-layer.md) DR-6, DR-14): its form in bytes, what its reader refuses, and how an event is tied to it.
 
 ## Requirements
 
 ### Requirement: A role statement is one generic list group with a domain tag, a SAID and an entry for each next key
-A role statement SHALL be CESR in the text domain under genus 2.00: one generic list group, `-J`, or `--J` above 4,095 quadlets, that holds, in this order, the domain tag `Zpdn_role_v1`, the statement's SAID, and one entry for each next-key digest of the event that anchors it, in the order of those digests. The SAID SHALL be a Blake3-256 digest under `E`, taken over the statement's text with the SAID's 44 characters replaced by `#`. An entry SHALL be one of 4: `Xdev` followed by the device's record key, an ML-DSA-65 key under `2AAE`; `Xcos` for the external co-signer; `Xpap` for recovery by paper; `Xsvc` for recovery by the service. The crate SHALL write a statement from its entries in this form, and a statement it wrote SHALL read back as the same entries.
+A role statement SHALL be CESR in the [text domain](../../../../architecture/language/text-domain.md) under genus 2.00: one generic list group, `-J`, or `--J` above 4,095 quadlets, that holds, in this order, the domain tag `Zpdn_role_v1`, the statement's [SAID](../../../../architecture/language/said.md), and one entry for each [next-key digest](../../../../architecture/language/next-key-digest.md) of the event that anchors it, in the order of those digests. The SAID SHALL be a Blake3-256 digest under `E`, taken over the statement's text with the SAID's 44 characters replaced by `#`. An entry SHALL be one of 4: `Xdev` followed by the device's record key, an ML-DSA-65 key under `2AAE`; `Xcos` for the external co-signer; `Xpap` for recovery by paper; `Xsvc` for recovery by the service. The crate SHALL write a statement from its entries in this form, and a statement it wrote SHALL read back as the same entries.
 
 **Example:** the role statement of Alice's rotation 1, whose next keys are phone key 2, the paper and laptop key 1.
 
@@ -31,7 +31,7 @@ The statement is 5,288 bytes: 60 for its frame, 2,612 for each device and 4 for 
 - **THEN** it answers with the same entries in the same order, and writes them back to the same bytes
 
 ### Requirement: The reader refuses a statement that is not canonical
-The crate SHALL refuse, as it reads a role statement: a group under another count code; a first element other than `Zpdn_role_v1`; a SAID that is not the digest of the statement's own text; a role tag outside the 4; a device's entry that is not followed by an ML-DSA-65 key under `2AAE`; a key after another role's tag; and a group that ends before its last entry does. It SHALL read no further than the group's end and SHALL say how many bytes the statement took. It SHALL refuse a group larger than the limit its caller names before it reads the group.
+The crate SHALL refuse, as it reads a role statement: a group under another [count code](../../../../architecture/language/count-code.md); a first element other than `Zpdn_role_v1`; a SAID that is not the digest of the statement's own text; a role tag outside the 4; a device's entry that is not followed by an ML-DSA-65 key under `2AAE`; a key after another role's tag; and a group that ends before its last entry does. It SHALL read no further than the group's end and SHALL say how many bytes the statement took. It SHALL refuse a group larger than the limit its caller names before it reads the group.
 
 **Example:** the statement of Alice's rotation 1, with one change in each row.
 
@@ -85,7 +85,7 @@ An establishment event of an identity SHALL anchor exactly one seal, a [digest s
 - **THEN** the crate refuses it
 
 ### Requirement: An establishment is read from a stream as a message followed by its role statement
-The crate SHALL read one establishment from the start of a text: the event's message with its signatures and receipts, as `kerita` reads it, followed by the event's role statement. It SHALL say how many bytes the establishment took, and SHALL write an establishment in the same order. It SHALL read the role statement under the largest size a statement of the event's next keys reaches, 14 quadlets and 653 more for each next-key digest, and SHALL refuse a larger group before it reads it.
+The crate SHALL read one establishment from the start of a text: the event's message with its signatures and [receipts](../../../../architecture/language/receipt.md), as `kerita` reads it, followed by the event's role statement. It SHALL say how many bytes the establishment took, and SHALL write an establishment in the same order. It SHALL read the role statement under the largest size a statement of the event's next keys reaches, 14 quadlets and 653 more for each next-key digest, and SHALL refuse a larger group before it reads it.
 
 **Example:** establishments of Alice's KEL, read under a caller's limit of 4,096 quadlets on a list.
 

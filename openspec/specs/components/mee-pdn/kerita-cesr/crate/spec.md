@@ -2,7 +2,7 @@
 
 ## Purpose
 
-The [CESR](https://trustoverip.github.io/kswg-cesr-specification/) 2.00 primitives [kerita](../../kerita/crate/spec.md) reads, as a crate of their own, `kerita-cesr`: what it depends on and what it never does, the license it carries, and what it took from whom. Like kerita, it is usable on its own, outside the platform, within its subset. What it reads and writes is in the [primitives](../primitives/spec.md) spec; it is held to keripy by the corpus the [kerita conformance](../../kerita/conformance/spec.md) spec describes.
+The [CESR](https://trustoverip.github.io/kswg-cesr-specification/) 2.00 [primitives](../../../../architecture/language/cesr-primitive.md) [kerita](../../kerita/crate/spec.md) reads, as a crate of their own, `kerita-cesr`: what it depends on and what it never does, the license it carries, and what it took from whom. Like kerita, it is usable on its own, outside the platform, within its subset. What it reads and writes is in the [primitives](../primitives/spec.md) spec; it is held to keripy by the corpus the [kerita conformance](../../kerita/conformance/spec.md) spec describes.
 
 ## Coverage of the CESR specification
 
@@ -78,10 +78,11 @@ How deep kerita-cesr reaches into the [CESR specification](https://trustoverip.g
 What kerita-cesr does that no section of the CESR specification defines:
 
 - a code outside the subset is answered as unsupported, apart from malformed;
-- the P-256 indexed signatures `E`, `F`, `2E` and `2F`, which section 11.4.3 lacks, are read and written as keripy reads and writes them;
-- the ML-DSA-65 keys `2AAE`, transferable, and `2AAD`, non-transferable, plain signature `1AAV` and indexed signatures `0G`, `0H`, `3G` and `3H`, which sections 11.4.2 and 11.4.3 lack, are read and written as keripy reads and writes them, and the signatures verified as FIPS 204 defines, pure and with an empty context;
+- the P-256 [indexed signatures](../../../../architecture/language/indexed-signature.md) `E`, `F`, `2E` and `2F`, which section 11.4.3 lacks, are read and written as keripy reads and writes them;
+- the ML-DSA-65 keys `2AAE`, transferable, and `2AAD`, [non-transferable](../../../../architecture/language/non-transferable.md), plain signature `1AAV` and indexed signatures `0G`, `0H`, `3G` and `3H`, which sections 11.4.2 and 11.4.3 lack, are read and written as keripy reads and writes them, and the signatures verified as FIPS 204 defines, pure and with an empty context;
 - non-zero pad bits and lead bytes are refused;
 - a primitive carrying Base64 padding `=` is refused;
+- a tag longer than its code holds is refused, where keripy cuts it;
 - a P-256 signature verifies with either S value;
 - no secret key: no key generation and no signing;
 - a vector of `cesr-rs` is admitted only when keripy at the oracle's pin reproduces it;
@@ -90,7 +91,7 @@ What kerita-cesr does that no section of the CESR specification defines:
 ## Requirements
 
 ### Requirement: The crate is a leaf of the workspace
-The crate SHALL be a member of the workspace at `crates/kerita-cesr`, named `kerita-cesr`, and SHALL depend on no other crate of the workspace. Its product build SHALL depend on no async runtime, no network crate and no storage crate, and on no crate whose job is to draw randomness or read the system clock. It SHALL build for every target the workspace builds for, the mobile targets included.
+The crate SHALL be a member of the workspace at `crates/kerita-cesr`, named `kerita-cesr`, and SHALL depend on no other crate of the workspace. Its product build SHALL depend on no async runtime, no network crate and no storage crate, and on no crate whose job is to draw randomness or read the system clock. It SHALL be built without Rust's standard library, so that code reaching for a file, a connection, the clock or randomness does not compile. It SHALL build for every target the workspace builds for, the mobile targets included.
 
 **Example:** what the product build's dependency tree may and may not hold.
 
@@ -104,24 +105,28 @@ The crate SHALL be a member of the workspace at `crates/kerita-cesr`, named `ker
 - **WHEN** the dependency tree of `kerita-cesr`'s product build is listed, as part of kerita's
 - **THEN** it holds no other crate of the workspace, no async runtime, no network or storage crate and no source of randomness or of the clock
 
+#### Scenario: Code that reaches for the standard library does not compile
+- **WHEN** a function of the crate's product build names `std::fs`, `std::time` or `std::env`
+- **THEN** the crate does not compile
+
 ### Requirement: The crate holds no secret key
 No public item of the crate's product build SHALL take, hold or return a secret key: the crate verifies signatures and makes none. A key that signs in tests SHALL be reachable only from the crate's tests.
 
 **Example:** upstream `cesr-rs` generates key pairs, signs and stretches seeds; the fork drops all of it, and the seed codes that stay in its code tables are outside the subset, so `Primitive::read` answers a seed such as an Ed25519 seed under code `A` as unsupported.
 
 #### Scenario: No public item takes a secret key
-- **WHEN** the public items of the crate's product build are listed
-- **THEN** none of them takes, holds or returns a secret key
+- **WHEN** the public modules of the crate are read in review
+- **THEN** no public item takes, holds or returns a secret key
 
 ### Requirement: The crate carries its license and its provenance
-The crate SHALL be licensed Apache-2.0 and SHALL carry a `LICENSE` file. Its `NOTICE` SHALL name `cesr-rs` from devrandom-labs, under MIT OR Apache-2.0, as the source of the CESR primitives forked from it and of the vectors taken from its corpora, and keripy, under Apache-2.0, as the source of the test cases copied from it. `UPSTREAM.md` SHALL name the commit of `cesr-rs` the fork was taken from and SHALL list every divergence of the fork from that commit.
+The crate SHALL be licensed Apache-2.0 and SHALL carry a `LICENSE` file. Its `NOTICE` SHALL name `cesr-rs` from devrandom-labs, under MIT OR Apache-2.0, as the source of the CESR primitives forked from it and of the vectors taken from its corpora, and keripy, under Apache-2.0, as the source of the test cases copied from it. `UPSTREAM.md` SHALL name the commit of `cesr-rs` the fork was taken from, SHALL list every divergence of the fork from that commit, and SHALL say when upstream is looked at again and what each look took and left.
 
 **Example:** what the crate's provenance files hold.
 
 | file | holds |
 |---|---|
-| `NOTICE` | `cesr-rs`, Joel DSouza, MIT OR Apache-2.0: CESR primitives and corpus vectors; keripy, WebOfTrust, Apache-2.0: test cases |
-| `UPSTREAM.md` | the `cesr-rs` commit taken, `3a02703ab892325b149bf4a477c5209191f12386`; the move to `p256` 0.14 and `ed25519-dalek` 3; the ML-DSA-65 codes; the refusal of non-zero pad bits |
+| `NOTICE` | `cesr-rs`, Joel DSouza, MIT OR Apache-2.0: CESR primitives and corpus vectors; keripy, WebOfTrust, Apache-2.0: test cases, copied or built by the oracle's generators |
+| `UPSTREAM.md` | the `cesr-rs` commit taken, `3a02703ab892325b149bf4a477c5209191f12386`; the move to `p256` 0.14 and `ed25519-dalek` 3; the ML-DSA-65 codes; the refusal of non-zero pad bits; the pass over upstream up to `ae7e1f951112e346f47ef7cff37aa23c53f72595` |
 
 #### Scenario: The notice names both sources
 - **WHEN** the crate's `NOTICE` is read
