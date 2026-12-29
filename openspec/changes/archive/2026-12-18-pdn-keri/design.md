@@ -267,7 +267,9 @@ Given a rotation's message, the previous witness list, a witness's AID and its s
 
 ### D10. What a rotation changes is a value read from 2 establishment events
 
-The crate reads the changes of a rotation from the rotation, its role statement and the previous identity state, and from nothing the asking device says (DR-29). The value lists: the devices linked and those revoked, each by its record key and device id; the devices that stay and whose commitment changed although their key did not sign; the witnesses added and removed, and the 2 thresholds; the external co-signer's commitment before and after, and whether its key signed; for each kind of recovery key, the commitments that left and those that came; and whether the rotation commits again to every recovery key, which holds when no recovery commitment left. A replacement of a record key reads as one device revoked and one linked. The crate reads the changes only of a pair it can vouch for: a rotation that follows the given state, under the same AID with the state's latest event as its prior and the next sequence number, and a role statement the rotation anchors by its one digest seal. A pair the asking device put together otherwise is refused, so that a prompt never names the changes of another statement or against another position.
+The crate reads the changes of a rotation from the rotation, its role statement and the previous identity state, and from nothing the asking device says (DR-29). The value lists: the devices linked and those revoked, each by its record key and device id, and a linked one also by its next-key digest; the devices that stay and whose commitment changed although their key did not sign; the witnesses added and removed, and the 2 thresholds; the external co-signer's commitment before and after, and whether its key signed; for each kind of recovery key, the commitments that left and those that came; and whether the rotation commits again to every recovery key, which holds when no recovery commitment left. A replacement of a record key reads as one device revoked and one linked. The crate reads the changes only of a pair it can vouch for: a rotation that follows the given state, under the same AID with the state's latest event as its prior and the next sequence number, and a role statement the rotation anchors by its one digest seal. A pair the asking device put together otherwise is refused, so that a prompt never names the changes of another statement or against another position.
+
+A signer's own entry is the one change the value cannot show: only the device that made its next key knows which digest belongs there, and the rules accept any. So the reading takes the reader's own entry, its record key with the `KeyCommitment` of the next key it made, and refuses a rotation that does not hold that one entry under that digest (DR-29). A reader without an entry gives none: the external co-signer, whose digest the value shows, and a device that leaves with the rotation. The next-key digest of a linked device serves the other check of DR-29, the code the new device shows: the code is derived from that digest, the record key and a random value, so deriving it stays with the caller.
 
 **Example:** from the state at rotation 2, Alice's phone asks her laptop to sign a rotation that links a watch and also replaces her witnesses.
 
@@ -279,12 +281,14 @@ The crate reads the changes of a rotation from the rotation, its role statement 
 | external co-signer | none before, none after |
 | recovery keys | none left, none came: every recovery key is committed to again |
 
-The laptop's prompt names both changes; Alice chose the linking alone, and the laptop signs nothing (DR-29).
+The laptop's prompt names both changes; Alice chose the linking alone, and the laptop signs nothing (DR-29). Had the phone also put another key's digest under the laptop's record key, the laptop, which gives its record key and laptop key 3, would have read no changes at all.
 
 **Rejected alternatives:**
 
 - A list of acts, the inverse of D8
   - **Cons:** one difference fits several acts, as a recovery key replaced fits one dropped and one added; the second party names what changed, and its user knows what she chose.
+- The next-key digest of every device in the value, each reader comparing its own
+  - **Cons:** every host repeats the check of DR-29, and one that forgets it signs away its place in the key set with nothing to show for it.
 
 ### D11. The crate's KELs are folded by `kerita`'s oracle, and the oracle states what keripy does with a cut witness's couple
 

@@ -137,7 +137,9 @@ Given an event's message, the witness list of the previous establishment event, 
 - **THEN** the crate refuses it
 
 ### Requirement: The changes of a rotation are read from the rotation and the previous event
-From a rotation, its role statement and the previous identity state, the crate SHALL give what the rotation changes: the devices linked and those revoked, each by its record key and its [device id](../../../../architecture/language/device-id.md); the devices that stay and whose next-key digest changed although their key did not sign; the witnesses added and those removed, and the witness threshold before and after; the external co-signer's next-key digest before and after, and whether its key signed; for each kind of recovery key, the next-key digests that left and those that came; and whether the rotation commits again to every recovery key, which SHALL hold when no recovery key's digest left. The crate SHALL read the changes of a rotation whether or not the rotation passes the rules. It SHALL refuse to read them for a rotation that does not follow the previous identity state — another AID, a prior other than the state's latest event, or a sequence number other than the next — and for a role statement the rotation does not anchor by its one digest seal.
+From a rotation, its role statement and the previous identity state, the crate SHALL give what the rotation changes: the devices linked and those revoked, each by its record key and its [device id](../../../../architecture/language/device-id.md), and a linked one also with its next-key digest; the devices that stay and whose next-key digest changed although their key did not sign; the witnesses added and those removed, and the witness threshold before and after; the external co-signer's next-key digest before and after, and whether its key signed; for each kind of recovery key, the next-key digests that left and those that came; and whether the rotation commits again to every recovery key, which SHALL hold when no recovery key's digest left. The crate SHALL read the changes of a rotation whether or not the rotation passes the rules. It SHALL refuse to read them for a rotation that does not follow the previous identity state — another AID, a prior other than the state's latest event, or a sequence number other than the next — and for a role statement the rotation does not anchor by its one digest seal.
+
+A device that signs the rotation, the one that asks as much as the second party, SHALL be able to give its own entry as it reads: its record key in the rotation and the key commitment of the next key it made. The crate SHALL then refuse to read the changes unless the role statement holds one entry under that record key and the rotation commits it by that digest. No other party can make this check: only the device knows which key it made, and the rules accept a rotation that commits a signer's entry to another party's key. A reader without an entry in the rotation gives none: the external co-signer, whose digest stands among the changes, or a device that leaves with the rotation.
 
 **Example:** from the state at rotation 2 of Alice's KEL, 3 rotations her phone asks her laptop to sign.
 
@@ -149,9 +151,20 @@ From a rotation, its role statement and the previous identity state, the crate S
 
 The rotation that links a watch, given with a role statement it does not anchor, is refused; read against the state at rotation 3, where the paper revoked the tablet meanwhile, it is refused too, since it follows rotation 2.
 
+The laptop gives its own entry, its record key and laptop key 3, with each of the 3. Malware on the phone may move the entries of a rotation that links the watch, and without the laptop's entry each row but the last reads as the honest one.
+
+| under the record key of | the rotation holds the digest of | read by the laptop |
+|---|---|---|
+| the laptop | laptop key 3 | the watch linked |
+| the laptop | the attacker's key | refused |
+| the laptop and the phone | phone key 4 and laptop key 3, exchanged | refused |
+| the watch | the attacker's key | the watch linked, with the digest of the attacker's key |
+
+The code the watch shows is derived from its record key and its own next-key digest, so in the last row it is not the code the laptop derives.
+
 #### Scenario: A linking reads as one device linked
 - **WHEN** the changes of a rotation that links a device are read
-- **THEN** they list that device's record key and device id as linked, and nothing else changed
+- **THEN** they list that device's record key, its device id and its next-key digest as linked, and nothing else changed
 
 #### Scenario: A second change beside the one named is read
 - **WHEN** the changes of a rotation that links a device and replaces the witnesses are read
@@ -168,6 +181,18 @@ The rotation that links a watch, given with a role statement it does not anchor,
 #### Scenario: A rotation that does not follow the state is not read
 - **WHEN** the changes of a rotation drafted from the state at rotation 2 are read against the state at rotation 3
 - **THEN** the crate refuses to read them, and against the state at rotation 2 it lists the device the rotation links
+
+#### Scenario: A rotation that commits the reader's entry to another key is not read
+- **WHEN** a device that signs a rotation gives its record key and the next key it made, and the rotation holds another key's digest under that record key, or holds the 2 signers' digests under each other's record keys
+- **THEN** the crate refuses to read the changes, though the rules accept the rotation and without the reader's entry the changes are those of the honest one
+
+#### Scenario: A rotation without exactly one entry of the reader's is not read
+- **WHEN** a device gives its record key and the next key it made, and the role statement lists that record key in no entry or in 2
+- **THEN** the crate refuses to read the changes
+
+#### Scenario: Another key in a linked device's entry is read
+- **WHEN** a rotation that links a device holds another key's digest under that device's record key
+- **THEN** the changes list the device as linked with that other digest
 
 #### Scenario: A commitment changed without its key's signature is read
 - **WHEN** a rotation signed by 2 of 3 devices holds another next-key digest for the third, under the third's record key
