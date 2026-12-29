@@ -4,13 +4,13 @@ date: 2026-12-22
 ---
 # Pod-tools reach the record store through a data access layer
 
-> proofread by Max
+> proofread by Max. Changes made by Claude on 2026-12-29 await proofread.
 
 This ADR records what the data access layer should be: wishes about an ideal layer, as agreed in the review of ADR-0019 and ADR-0020 on 2026-12-18. How the layer is built is left to pod-engine's maintainer.
 
 ## Context and Problem Statement
 
-A pod-tool keeps its content as [data records](../language/data-record.md) in the pod's record store, which syncs among the pod's members ([ADR-0020](0020-pod-tools-write-replace-and-remove-their-own-graph-data.md)). Today a pod-tool writes keys and values into the record store itself. The record store gives it no space of its own, so a pod-tool reads every record of the pod to find its own, and the records grow with every change.
+A pod-tool keeps its content as [data records](../language/data-record.md) in the pod's record store, which syncs among the pod's members ([ADR-0020](0020-pod-tools-write-replace-and-remove-their-own-graph-data.md)). A pod-tool that writes keys and values into the record store itself gets no space of its own there, so it reads every record of the pod to find its own, and the records grow with every change.
 
 Writing to the record store isn't a plain key-value write. The identity layer proposed in [ADR-0017](0017-keri-identity-layer.md) gives every record metadata for the hash chain of the device that wrote it, and makes deleting a record leave a tombstone: its content goes and its metadata stays (DR-17). A pod-tool can't manage the hash chain, and shouldn't have to. Every record also costs that metadata, however small its content. One record per chat message would make the store grow far faster than the chat.
 
@@ -32,12 +32,12 @@ How should a pod-tool put its data into the record store?
 
 ## Decision Outcome
 
-Chosen option: "A data access layer with generic types, plus types of its own for pod-tools with complex needs", because it keeps the hash chain, compression and deletion out of every pod-tool, including those whose data needs batching.
+Chosen option: "A data access layer with generic types, plus types of its own for pod-tools with complex needs", because batching, compression and deletion are then written once, also for pod-tools whose data needs batching, and small items don't each pay for a record's metadata.
 
 What the layer should be:
 
 * **No pod-tool writes the record store directly.** A pod-tool hands its data to the data access layer, in the layer's terms, and the layer decides how the data is stored. A pod-tool never chooses the record store's keys or values.
-* **The layer handles everything below the data.** It writes the hash chain and the metadata each record needs, records the version of the pod-tool that wrote it ([ADR-0020](0020-pod-tools-write-replace-and-remove-their-own-graph-data.md), DR-4), compresses what is worth compressing, and deletes by tombstone.
+* **The layer decides how a pod-tool's data becomes records.** It writes the version of the pod-tool into the record's content ([ADR-0020](0020-pod-tools-write-replace-and-remove-their-own-graph-data.md), DR-4), compresses what is worth compressing, and asks the runtime to delete a record. The hash chain, the signatures and the tombstones belong to pod-engine's runtime, below the layer. A device has one chain per pod, and that chain holds membership acts as well as data records ([ADR-0017](0017-keri-identity-layer.md), DR-17 and DR-39), so a single writer numbers both.
 * **The pod-tool decides the layout.** It decides how its data is split into pieces and what each piece holds, using the layer's types.
 * **The layer offers a set of types.** Text, which the layer compresses. Binary, which it stores exactly as given, because data such as video is already compressed. Further types are still to be chosen. Data that fits no type can't be stored as it is; the pod-tool converts it to one of the types first.
 * **Small items go in larger pieces.** One record per small item, such as a chat message, isn't allowed, because the record's metadata would cost more than the item.
@@ -49,7 +49,7 @@ What the layer should be:
 
 ### Consequences
 
-* Good, because no pod-tool can get the hash chain or a tombstone wrong; both are handled in one place.
+* Good, because batching, compression and deletion are written once, not by every pod-tool.
 * Good, because a pod-tool works in terms of its own data, not of the record store's keys and metadata.
 * Good, because the record store doesn't grow by a record's metadata for every small item, and text takes less space.
 * Bad, because each pod-tool with complex needs adds a type to the layer, so the layer carries code specific to some pod-tools.
@@ -57,16 +57,16 @@ What the layer should be:
 
 ## Validation
 
-The decision holds when no pod-tool writes the record store's keys, values, hash chain or tombstones itself, every pod-tool's data goes through one of the layer's types, and an item deleted from inside a batch is no longer returned by the layer.
+The decision holds when no pod-tool writes the record store's keys, values, hash chain or tombstones itself, the layer writes no hash chain and no tombstone, every pod-tool's data goes through one of the layer's types, and an item deleted from inside a batch is no longer returned by the layer.
 
 ## Pros and Cons of the Options
 
 ### A pod-tool writes keys and values straight into the record store
 
-This is how pod-tools work today.
-
 * Good, because a pod-tool controls its data fully, with no layer in between.
-* Bad, because every pod-tool has to handle the hash chain, the metadata and tombstones itself, and one that gets them wrong breaks them for every member of the pod.
+* Bad, because every record costs its metadata, so a pod-tool that writes one record for each small item fills the store.
+* Bad, because a pod-tool reads every record of the pod to find its own.
+* Bad, because every pod-tool that needs batches implements them again.
 * Bad, because the record store's representation becomes every pod-tool's concern, so changing it changes every pod-tool.
 
 ### Generic types only, with complex pod-tools preparing their data above the layer
