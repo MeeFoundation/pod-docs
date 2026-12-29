@@ -1,6 +1,6 @@
 # The engine's clients: versions, grants and materialization
 
-> Proofread by Max
+> Proofread by Max. Changes made by Claude on 2026-12-29 await proofread.
 
 ## Why
 
@@ -12,7 +12,8 @@ The reviews of 2026-12-18 and 2026-12-22 changed what the graph query engine doe
 - A client reaches the graph through a `Client` held to the partitions it was granted: it reads, writes its own zones and announces events only there.
 - A client registers a materialization for event types. An event delivered to the engine calls every materialization registered for its type.
 - A key written only in part keeps no revision.
-- The engine runs one materialization at a time for each client and partition.
+- The engine runs one materialization at a time for each client and partition; the calls that wait share the next run, and a materialization delivers no event.
+- A write is checked against the grant and the registration under the write lock.
 - Clearing and unregistering a client takes out the kinds registered under it too, such as `info:subjects` under `info`.
 - The pod-tools follow: they declare a version and their own types, are materialized by the engine, and count records written by a newer version instead of dropping them silently.
 

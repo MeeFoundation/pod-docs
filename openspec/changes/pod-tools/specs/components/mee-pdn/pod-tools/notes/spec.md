@@ -4,7 +4,9 @@
 
 ## Purpose
 
-What a note is and how every reader folds it into the same text ([ADR-0023](../../../../architecture/adr/0023-pod-tools-that-apps-share-ship-in-pod-engine.md)). A note is a text the members of a pod edit together: a [mergeable-document](../mergeable-documents/spec.md) whose first operation is a header with its title, and whose other operations are batches of edits. Each character the note ever held is a node of a causal tree: an insert hangs a run of characters after the character it was typed after, a delete hides characters and keeps them in the tree, and a style step sets one attribute of some characters. The text is a walk of the tree, ordered by Lamport clocks, so it reads the same on every device whatever order the batches arrived in, and no wall clock orders anything. Rich text has three attributes: bold, italic and underline. Notes reflect every note, folded, into their zone of the graph through the graph query engine's interface ([ADR-0019](../../../../architecture/adr/0019-pods-read-through-a-graph-query-engine.md)), where readers read it; the type a note is written as is the host's.
+What a note is and how every reader folds it into the same text ([ADR-0023](../../../../architecture/adr/0023-pod-tools-that-apps-share-ship-in-pod-engine.md)). A note is a text the members of a pod edit together: a [mergeable-document](../mergeable-documents/spec.md) whose placer wrote a note header with its title, the first in the store's order standing, and whose other operations are batches of edits. Each character the note ever held is a node of a causal tree: an insert hangs a run of characters after the character it was typed after, a delete hides characters and keeps them in the tree, and a style step sets one attribute of some characters. The text is a walk of the tree, ordered by Lamport clocks, so it reads the same on every device whatever order the batches arrived in, and no wall clock orders anything. Rich text has three attributes: bold, italic and underline. Notes reflect every note, folded, into their zone of the graph through the graph query engine's interface ([ADR-0019](../../../../architecture/adr/0019-pods-read-through-a-graph-query-engine.md)), where readers read it; the type a note is written as is the host's.
+
+This capability is a throwaway prototype, not the full notes. What the platform's mergeable-documents are merged by is open, and Automerge is the library expected for them.
 
 ## ADDED Requirements
 
@@ -45,7 +47,7 @@ A parent is the byte 0 for the start of the note, or the byte 1, a batch id and 
 
 #### Scenario: The shared vectors read alike
 
-- **WHEN** the 26 operations of the shared vectors are decoded
+- **WHEN** the 20 operations of the shared vectors are decoded
 - **THEN** the header and the batch decode as the operations they name and encode back to the same bytes, and each of the 18 malformed operations is refused
 
 #### Scenario: A writer writes no operation a reader would refuse
@@ -74,6 +76,11 @@ A new step SHALL take a Lamport one above the greatest the writer has seen in th
 
 - **WHEN** Alice writes "Hello" in a note, and Bob appends a batch of "Bye" under the id of her batch
 - **THEN** every reader still reads "Hello" and counts 1 malformed operation, and the notes capability refuses to write such a batch for Bob
+
+#### Scenario: A shared batch is read under its writer alone
+
+- **WHEN** the batch of the shared writer cases is read as written by the member whose 8 bytes its id starts with, and then by another member
+- **THEN** it is read under the first, and counted as malformed under the second
 
 #### Scenario: The shared folds read alike in either order
 
@@ -150,7 +157,7 @@ A batch SHALL be due from 1,000 steps or 256 KiB on, whether or not the editor p
 
 ### Requirement: A whole-text save writes only over the text it started from
 
-A save of a whole new text SHALL name the text the editor started from. Where the note's records no longer fold into that text, and do not already fold into the new one, the save SHALL write nothing and answer the note as it reads now, so the host can ask the member whether to write over it, merge, or keep both. Where the note folds into more bytes than the graph holds, the save SHALL write nothing, since no editor has seen all of it.
+A save of a whole new text SHALL name the text the editor started from. A new text of more than 262,144 bytes, what the graph holds of a note, SHALL NOT be saved. Where the note's records no longer fold into the named text, and do not already fold into the new one, the save SHALL write nothing and answer the note as it reads now, so the host can ask the member whether to write over it or save a second note. A note can still fold into more than 262,144 bytes, as two members' edits merged can make it. Notes SHALL hand out its whole text from the records, and SHALL save over it only where the save names all of that text, since an editor that started from less has not seen all of the note.
 
 **Example:** Alice's editor shows "Hello world". Bob's word arrives and the note reads "Hello brave world". Alice saves "Hello world!" from "Hello world": nothing is written, and her host shows her "Hello brave world". If she chooses to write over it, her host saves "Hello world!" from "Hello brave world", and Bob's word is deleted by that save.
 
@@ -159,10 +166,20 @@ A save of a whole new text SHALL name the text the editor started from. Where th
 - **WHEN** a note changes after an editor read it, and that editor saves a whole new text from what it read
 - **THEN** nothing is written, the save answers the note as it reads now, and a save from that text is taken
 
-#### Scenario: A note longer than the graph holds is not saved whole
+#### Scenario: A text over the bound is not saved
+
+- **WHEN** an editor saves 262,145 bytes into a note
+- **THEN** the save is refused, and nothing is written
+
+#### Scenario: A note longer than the graph holds is not saved from a part of it
 
 - **WHEN** a note folds into 262,145 bytes, and an editor saves a short text from the 262,144 bytes the graph shows
 - **THEN** nothing is written, and the note keeps its 262,145 bytes
+
+#### Scenario: A longer note is shortened from all of it
+
+- **WHEN** a note folds into 262,145 bytes, and an editor saves a short text from the whole text notes hand out
+- **THEN** the save is taken, and the note reads the short text
 
 ### Requirement: Every note the pod holds is reflected into the graph
 

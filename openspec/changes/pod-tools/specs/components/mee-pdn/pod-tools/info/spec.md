@@ -25,7 +25,7 @@ Info SHALL place each claim as one record of the record store's claim kind, whos
 
 ### Requirement: A claim is checked before it is placed
 
-Info SHALL refuse a claim, and place nothing, when its type is not one a claim can carry, when its value does not fit its type's shape by the check the graph query engine makes, or when its id is already a claim in the pod. A claim made without an id SHALL be given a random one, of 64 random bits.
+Info SHALL refuse a claim, and place nothing, when its type is not one a claim can carry, when its value does not fit its type's shape by the check the graph query engine makes, or when a claim in the pod already has its id, another member's included, so that an id an unmodified app gives names one claim. A claim made without an id SHALL be given a random one, of 64 random bits.
 
 **Example:** Alice makes a claim about Ginger whose `medication` is a sentence rather than a list of medications. It is refused with the reason, and the pod holds no more records than before.
 

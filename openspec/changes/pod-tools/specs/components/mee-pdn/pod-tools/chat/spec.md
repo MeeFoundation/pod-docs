@@ -70,7 +70,7 @@ A message's author SHALL be the member the record store names as the writer of i
 
 ### Requirement: Every message is reflected into the graph and read from there
 
-Chat SHALL write the messages of every chat document the pod holds into chat's zone of the pod's partition of the graph, each message as a key of its own, under its document's key, its writer and its id, so one member's message never stands in place of another's, holding one node named by its id, of the type the host names, with its text, the message it answers, its author and its time. A message's key SHALL be written once, when chat first finds the message, and a catch-up SHALL write only the messages it has not written before. A key that no chat document the pod holds stands for SHALL be removed, and a catch-up SHALL keep a message sent while it reads the records. A reader SHALL read the chat from the graph alone, as a window: the newest messages up to a count, or the ones before an offset from the newest, oldest first, with how many the chat holds in all. A message sent SHALL be caught up before the send returns, so its writer reads it at once.
+Chat SHALL write the messages of every chat document the pod holds into chat's zone of the pod's partition of the graph, each message as a key of its own, under its document's key, its writer and its id, so one member's message never stands in place of another's, holding one node named by its id, of the type the host names, with its text, the message it answers, its author and its time. A key's revision SHALL be a digest of the message it holds, and a catch-up SHALL write only the keys whose revision it has not written. Of one writer's messages under one id in one chat document, the first in the order the record store lists them SHALL stand, whichever reached a device first. A key that no chat document the pod holds stands for SHALL be removed, and a catch-up SHALL keep a message sent while it reads the records. A reader SHALL read the chat from the graph alone, as a window: the newest messages up to a count, or the ones before an offset from the newest, oldest first, with how many the chat holds in all. A message sent SHALL be caught up before the send returns, so its writer reads it at once.
 
 **Example:** the chat of pod "Ginger" holds 5 messages. A window of 2 reads messages 4 and 5; a window of 2 at offset 2 reads messages 2 and 3; both say the chat holds 5.
 
@@ -83,6 +83,11 @@ Chat SHALL write the messages of every chat document the pod holds into chat's z
 
 - **WHEN** Alice sends a message, and Bob appends another text under its id to the same chat document, and Alice's chat catches up
 - **THEN** her window holds both messages, and hers under its author and id reads as she sent it
+
+#### Scenario: Of one writer's messages under one id the first stands
+
+- **WHEN** a chat document holds "vet on Friday" and then "vet cancelled" under one id of one writer, and a device catches up before the first has arrived and again after it
+- **THEN** its window reads "vet cancelled", and then "vet on Friday"
 
 #### Scenario: A window reads the newest messages oldest first
 

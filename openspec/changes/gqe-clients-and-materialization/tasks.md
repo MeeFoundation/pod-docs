@@ -15,6 +15,7 @@
 - [x] 2.4 A partly written key keeps no revision
 - [x] 2.5 Each scenario of the delta specs is a test
 - [x] 2.6 One materialization at a time for each client and partition, and clearing a client takes the kinds under it
+- [x] 2.7 Waiting calls share one run, a materialization delivers no event, and a write is checked against the grant and the registration under the write lock
 
 ## 3. Clients
 
@@ -24,4 +25,4 @@
 
 ## 4. Archive
 
-- [ ] 4.1 Update the main spec tree's prose, which deltas don't reach: the Purpose of `materialization-interface` (the engine calls registered materializations on events, and still reads no record), the Purpose of `queries` (a client's handle follows its grant), and the vocabulary's `handle`, `registration` and `kind` rows (grants, versions, kinds under a kind)
+- [ ] 4.1 Update the main spec tree's prose, which deltas don't reach: the Purpose of `materialization-interface` (the engine calls registered materializations on events, and still reads no record), the Purpose of `queries` (a client's handle follows its grant), the vocabulary's `handle`, `registration` and `kind` rows (grants, versions, kinds under a kind) and new rows for `grant`, `event` and `materialization`, and the sentences of ADR-0019 and ADR-0020 that say what the engine's spec does today (that it calls no client, and that it replaces a kind's ontology)
