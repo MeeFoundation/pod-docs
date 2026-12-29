@@ -1,6 +1,6 @@
 # Pod-tool
 
-> Proofread by Max as of 2026-12-21. Changes made by Claude on 2026-12-22 await proofread.
+> Proofread by Max
 
 ## Overview
 
