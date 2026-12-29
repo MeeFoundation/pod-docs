@@ -129,7 +129,7 @@ The generation and the packaging live in `pdn-sdk`, the crate and its target bui
 
 - [x] 6.1 Crate docs of `pdn-mobile`: a host over the runtime, what it deliberately does not expose, its table's divergence from the HTTP host's, and what a node keeps across a restart
   - Written. What the docs say about state is what the runtime does, per the note under 2.16.
-- [x] 6.2 CLAUDE.md of `mee-pdn`: the crate row for `pdn-mobile`, and `pdn-sdk` in the directory layout beside `mia-docs` and `pdn-app`, named for what it holds — the artifacts, not the facade
+- [x] 6.2 CLAUDE.md of `mee-pdn`: the crate row for `pdn-mobile`, and `pdn-sdk` in the directory layout beside `pod-docs` and `pdn-app`, named for what it holds — the artifacts, not the facade
   - The crate carries its own `CLAUDE.md` too, as every crate here does.
 - [x] 6.3 The one line of the tree this change makes false: `components/mee-pdn/pdn-node-http/host/spec.md` says other hosts embed the same core *later*, which stops being true when this one lands. Correct it in the same change
   - It now names the mobile host and links its surface; a wasm host stays the conditional it always was.

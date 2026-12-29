@@ -363,7 +363,7 @@ When a sync dial fails to connect, or a payload download fails, toward a peer th
 - [The rejection echo's removal disturbs a pod's ingest] → pdn-store keeps every verdict pods return; the change runs `just check-store`, `just test-store` and a stress pass over the pod scenarios in `crates/data-layer/tests` and `crates/pdn-node/tests`.
 - [A hidden dependency of pods on connection code] → the armer, the ceremony machinery, the session hooks and the test-only hooks are named above; what the compiler reports beyond them is moved, never deleted, until a test shows it serves nothing.
 - [A rewritten spec example states what the code does not] → every example and scenario the deltas rewrite is checked against the code or its test while the task that changes the code runs, and corrected in the delta first.
-- [The archive's application refuses a delta] → a trial archive in a scratch copy of `mia-docs` runs before the real one, and `openspec validate --specs --strict` after it.
+- [The archive's application refuses a delta] → a trial archive in a scratch copy of `pod-docs` runs before the real one, and `openspec validate --specs --strict` after it.
 - [Pods carry data people depend on before the defence of a member's own history] → the criterion stays recorded where the defence is, unchanged; the removal of connections no longer stands in for it.
 
 ## Migration Plan
