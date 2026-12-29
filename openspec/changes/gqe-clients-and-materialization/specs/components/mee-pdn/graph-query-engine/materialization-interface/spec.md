@@ -69,7 +69,7 @@ Every write SHALL name the partition it is in, and the engine SHALL give a parti
 
 ### Requirement: A client clears up after itself, and the engine collects no garbage
 
-The engine SHALL take nothing out of the graph by a rule of its own: a node SHALL stay until the client that wrote it takes it out, whatever other nodes still lead to it or are about it. A client SHALL take out what it wrote by writing a key again, by removing a key, or by clearing everything it wrote. Unregistering a client SHALL drop its registration and its materialization alone, and what it wrote SHALL stay until it is removed. Clearing and unregistering a client SHALL take out everything it and the kinds registered under it (`info:subjects` under `info`) wrote, in every partition, and drop their registrations and materializations, in one transaction; what other clients wrote SHALL stay, their relations and claims into its zones included. Removing a partition SHALL take out everything in it, every client's zone, and every client SHALL stay registered. The graph SHALL name the partitions it holds anything in, so the application finds those it no longer needs. Every removal is a call that a client or the application makes: a client that leaves calls the engine to say so, and the engine SHALL NOT find out by itself that a client has left.
+The engine SHALL take nothing out of the graph by a rule of its own: a node SHALL stay until the client that wrote it takes it out, whatever other nodes still lead to it or are about it. A client SHALL take out what it wrote by writing a key again, by removing a key, or by clearing everything it wrote. Unregistering a client SHALL drop its registration and its materialization alone, and what it wrote SHALL stay until it is removed. Clearing and unregistering a client SHALL take out everything it and the kinds registered under it (`info:subjects` under `info`) wrote, in every partition, and drop their registrations and materializations, in one transaction; what other clients wrote SHALL stay, their relations and claims into its zones included. Removing a partition SHALL take out, in one call, everything in it: its entries in every [vector index](../vector-index/spec.md), open or not, and every client's zone of the graph; every client SHALL stay registered. The indexes go first and the graph last, so a partition the graph holds stays named by it until the removal has finished, and a call that failed or was cut short is made again. The graph SHALL name the partitions it holds anything in, so the application finds those it no longer needs. Every removal is a call that a client or the application makes: a client that leaves calls the engine to say so, and the engine SHALL NOT find out by itself that a client has left.
 
 **Example:** Alice's app drops its medication pod-tool, the notes pod-tool takes out what it wrote one key at a time, and Alice leaves the pod "Travel".
 
@@ -77,7 +77,7 @@ The engine SHALL take nothing out of the graph by a rule of its own: a node SHAL
 |---|---|
 | the app calls `clear_and_unregister("meds")` | holds no medication record in any partition; the notes stay, and so does the subject Ginger the notes pod-tool wrote |
 | the notes pod-tool removes each of its keys, then calls `unregister("notes")` | holds no note, and no registration of `notes` |
-| the app removes the partition of "Travel" | holds nothing of "Travel"; "Ginger" and every registration stay |
+| the app removes the partition of "Travel" | holds nothing of "Travel", and no vector index does; "Ginger" and every registration stay |
 
 #### Scenario: A client cleared and unregistered leaves nothing anywhere
 
@@ -96,8 +96,13 @@ The engine SHALL take nothing out of the graph by a rule of its own: a node SHAL
 
 #### Scenario: A removed partition leaves nothing
 
-- **WHEN** the graph holds "Ginger" and "Travel", and the partition of "Ginger" is removed
-- **THEN** the graph names "Travel" alone, "Ginger" holds no node or key, "Travel" reads as before, and `notes` writes into "Ginger" again with no new registration
+- **WHEN** the graph holds "Ginger" and "Travel", an open vector index and a closed one each hold entries of both, and the partition of "Ginger" is removed
+- **THEN** the graph names "Travel" alone, "Ginger" holds no node or key, both indexes hold the entries of "Travel" alone, "Travel" reads as before, and `notes` writes into "Ginger" again with no new registration
+
+#### Scenario: An index never finished does not stop a removal
+
+- **WHEN** the app was killed while an index was being made, and a partition is removed
+- **THEN** the removal succeeds, and the index opens empty
 
 #### Scenario: Clearing a client takes out the kinds under it
 

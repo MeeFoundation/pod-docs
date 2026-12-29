@@ -16,6 +16,7 @@ The reviews of 2026-12-18 and 2026-12-22 changed what the graph query engine doe
 - A write is checked against the grant and the registration under the write lock.
 - A search by meaning names an index, goes through a handle and returns only entries of the partitions that handle reads, so a client can search within pods it names ([ADR-0029](../../specs/architecture/adr/0029-a-search-by-meaning-returns-only-what-its-reader-may-read.md)).
 - Clearing and unregistering a client takes out the kinds registered under it too, such as `info:subjects` under `info`.
+- Removing a partition takes its entries out of every vector index too, open or not, so one call takes a pod out of the graph and the indexes.
 - The pod-tools follow: they declare a version and their own types, are materialized by the engine, and count records written by a newer version instead of dropping them silently.
 
 ## Capabilities

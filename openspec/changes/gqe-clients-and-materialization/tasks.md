@@ -19,6 +19,7 @@
 - [x] 2.7 Waiting calls share one run, a materialization delivers no event, and a write is checked against the grant and the registration under the write lock
 - [x] 2.8 A search by meaning goes through a handle and keeps to the partitions it reads
 - [x] 2.9 A client can be limited to one partition, a materialization gets it so, and the pod-tools limit theirs to their pod
+- [x] 2.10 Removing a partition takes its entries out of every vector index too
 
 ## 3. Clients
 

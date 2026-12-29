@@ -89,3 +89,19 @@ Catch-up compares revisions, so a key without one is written again at the next s
   - **Cons:** a search of 10 pods is 10 searches merged, and the owner of the index manages 10.
 - Handing a client the index object to search.
   - **Cons:** the client could also add and remove entries, and would hold a part of the engine's internals.
+
+## D6: One call takes a partition out of the graph and every index
+
+`Graph::remove_partition` takes the partition's entries out of every vector index in the graph's directory, then takes the partition out of the graph. It reaches an open index through the object its owner holds, and a closed one by opening its database. No index is opened, closed or deleted while it runs. The indexes and the graph are separate databases, so the call as a whole is not one transaction. The graph goes last, so it still names the partition after a call that failed or was cut short, and the app calls again. An index that can't be read fails the call; the app deletes it by its name and calls again.
+
+**Example:** Alice leaves "Travel". One index of her phone is open and one is closed.
+
+| step | what still holds "Travel" |
+|---|---|
+| the app calls `remove_partition("Travel")`, and is killed after the first index | the other index, and the graph, which names "Travel" |
+| the app calls again at the next start | nothing |
+
+**Rejected alternatives:**
+
+- The app removes the entries itself, through the owner of each index.
+  - **Cons:** an index can't list its entries, so each owner would keep a list of its own, and one missed owner leaves the pod's texts on the device.
