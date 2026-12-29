@@ -4,7 +4,7 @@ date: 2026-12-26
 ---
 # Pod-tools describe their API to the Assistant
 
-> **Created by Claude, awaiting proofread.** Not reviewed by a human - do not submit or circulate as approved.
+> proofread by Max
 
 ## Context and Problem Statement
 

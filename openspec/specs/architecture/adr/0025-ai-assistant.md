@@ -4,7 +4,7 @@ date: 2026-12-28
 ---
 # The Assistant: what it is, what it reads and changes, and who owns its data
 
-> proofread by Max. Changes made by Claude on 2026-12-28 await proofread.
+> proofread by Max
 
 This ADR holds the decision records about the Assistant: an AI agent that works for one user and helps them keep and organize what is in their pods. What the user sees and can ask it is described in the product design, [elepod-app `assistant.md`](https://github.com/MeeFoundation/elepod-app/blob/main/assistant.md). How pod-tools describe their API to the Assistant is [ADR-0028](0028-pod-tools-describe-their-api-to-the-assistant.md), and the private record store it keeps its data in is [ADR-0027](0027-private-record-store.md).
 
