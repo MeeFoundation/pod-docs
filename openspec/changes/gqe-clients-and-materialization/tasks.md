@@ -29,4 +29,4 @@
 
 ## 4. Archive
 
-- [ ] 4.1 Update the main spec tree's prose, which deltas don't reach: the Purpose of `materialization-interface` (the engine calls registered materializations on events, and still reads no record), the Purpose of `queries` (a client's handle follows its grant), the vocabulary's `handle`, `registration` and `kind` rows (grants, versions, kinds under a kind) and new rows for `grant`, `event` and `materialization`, and the sentence of ADR-0020 that says what the engine's spec does today (that it replaces a kind's ontology)
+- [ ] 4.1 Update the main spec tree's prose, which deltas don't reach: the Purpose of `materialization-interface` (the engine calls registered materializations on events, and still reads no record), the Purpose of `queries` (a client's handle follows its grant), the vocabulary's `handle`, `registration` and `kind` rows (grants, versions, kinds under a kind) and new rows for `grant`, `event` and `materialization`
