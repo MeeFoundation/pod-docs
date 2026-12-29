@@ -8,6 +8,8 @@ What a pod's chat is and how readers reach it ([ADR-0023](../../../../architectu
 
 This capability is a throwaway prototype, not the full chat. A chat's data is the pod's rather than any one member's, and the data access layer ([ADR-0022](../../../../architecture/adr/0022-pod-tools-reach-the-record-store-through-a-data-access-layer.md)) is to give it a type of its own. Until then a chat document sits in the record store under the name of the member who placed it. Which member may change or delete what in a chat is not defined yet.
 
+A name in a message is plain text. Name suggestions, and mentions that keep a subject ([ADR-0021](../../../../architecture/adr/0021-subject-creation-ux.md)), are left for later.
+
 ## ADDED Requirements
 
 ### Requirement: A chat's operations have one layout

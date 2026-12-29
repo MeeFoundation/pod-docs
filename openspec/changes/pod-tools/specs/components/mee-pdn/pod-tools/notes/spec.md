@@ -8,6 +8,8 @@ What a note is and how every reader folds it into the same text ([ADR-0023](../.
 
 This capability is a throwaway prototype, not the full notes. What the platform's mergeable-documents are merged by is open, and Automerge is the library expected for them.
 
+A name in a note is plain text. Name suggestions, and mentions that keep a subject ([ADR-0021](../../../../architecture/adr/0021-subject-creation-ux.md)), are left for later.
+
 ## ADDED Requirements
 
 ### Requirement: A note's operations have one layout
