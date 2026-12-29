@@ -181,7 +181,7 @@ A host hands notes a whole new text together with the text the editor started fr
 
 ## Migration Plan
 
-A note batch's id starts with its writer's 8 bytes, a rule new within version 2 of the note format. An implementation of the format that picks batch ids at random has to adopt it: until then its batches count as malformed here. Notes written before the rule do not read. Notes being a prototype, the version stays 2.
+A note batch's id starts with its writer's 8 bytes, a rule new within version 2 of the note format. An implementation of the format that picks batch ids at random has to adopt it: until then its batches count as malformed here. Notes being a prototype, the version stays 2.
 
 pod-agent, where Info's prototype lives, moves onto the crate: its Info becomes the crate's, and it keeps no copy of its own. Its claims, written as immutable-documents, are not read by the crate: the prototype's pods start empty again.
 

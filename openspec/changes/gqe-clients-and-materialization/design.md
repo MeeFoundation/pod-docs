@@ -68,3 +68,22 @@ Catch-up compares revisions, so a key without one is written again at the next s
 
 - Keeping the revision and reporting what was left out.
   - **Cons:** catch-up then never writes the key again.
+
+## D5: A search by meaning is a read through a handle
+
+`Handle::nearest` takes the name of an index, so a client searches without holding the index, and the search is held to the grant by the same check as a query (ADR-0029). A client searches within pods it names through `Client::handle_in`. The engine gives LadybugDB's vector search the set of entries the handle reads, and the nearest are picked from that set. Partition names are kept in the index as hex, since the filter is query text that takes no parameter.
+
+**Example:** an assistant granted "Ginger" asks for 3 texts from an index where 500 texts of "Travel" are all closer to its question.
+
+| the engine | the assistant gets |
+|---|---|
+| picks the 3 nearest among the texts of "Ginger" | 3 texts of "Ginger" |
+
+**Rejected alternatives:**
+
+- Searching the whole index and dropping what the handle does not read.
+  - **Cons:** the example above gets nothing, and asking for more until 3 are left has no bound.
+- One index for each partition.
+  - **Cons:** a search of 10 pods is 10 searches merged, and the owner of the index manages 10.
+- Handing a client the index object to search.
+  - **Cons:** the client could also add and remove entries, and would hold a part of the engine's internals.

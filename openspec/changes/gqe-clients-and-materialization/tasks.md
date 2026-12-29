@@ -6,6 +6,7 @@
 
 - [x] 1.1 Delta specs for the materialization interface, queries and storage
 - [ ] 1.2 Proofread by Max
+- [x] 1.3 Delta spec for the vector index, and ADR-0029
 
 ## 2. Engine
 
@@ -16,6 +17,7 @@
 - [x] 2.5 Each scenario of the delta specs is a test
 - [x] 2.6 One materialization at a time for each client and partition, and clearing a client takes the kinds under it
 - [x] 2.7 Waiting calls share one run, a materialization delivers no event, and a write is checked against the grant and the registration under the write lock
+- [x] 2.8 A search by meaning goes through a handle and keeps to the partitions it reads
 
 ## 3. Clients
 
@@ -25,4 +27,4 @@
 
 ## 4. Archive
 
-- [ ] 4.1 Update the main spec tree's prose, which deltas don't reach: the Purpose of `materialization-interface` (the engine calls registered materializations on events, and still reads no record), the Purpose of `queries` (a client's handle follows its grant), the vocabulary's `handle`, `registration` and `kind` rows (grants, versions, kinds under a kind) and new rows for `grant`, `event` and `materialization`, and the sentences of ADR-0019 and ADR-0020 that say what the engine's spec does today (that it calls no client, and that it replaces a kind's ontology)
+- [ ] 4.1 Update the main spec tree's prose, which deltas don't reach: the Purpose of `materialization-interface` (the engine calls registered materializations on events, and still reads no record), the Purpose of `queries` (a client's handle follows its grant), the vocabulary's `handle`, `registration` and `kind` rows (grants, versions, kinds under a kind) and new rows for `grant`, `event` and `materialization`, and the sentence of ADR-0020 that says what the engine's spec does today (that it replaces a kind's ontology)

@@ -14,6 +14,7 @@ The reviews of 2026-12-18 and 2026-12-22 changed what the graph query engine doe
 - A key written only in part keeps no revision.
 - The engine runs one materialization at a time for each client and partition; the calls that wait share the next run, and a materialization delivers no event.
 - A write is checked against the grant and the registration under the write lock.
+- A search by meaning names an index, goes through a handle and returns only entries of the partitions that handle reads, so a client can search within pods it names ([ADR-0029](../../specs/architecture/adr/0029-a-search-by-meaning-returns-only-what-its-reader-may-read.md)).
 - Clearing and unregistering a client takes out the kinds registered under it too, such as `info:subjects` under `info`.
 - The pod-tools follow: they declare a version and their own types, are materialized by the engine, and count records written by a newer version instead of dropping them silently.
 
@@ -24,6 +25,7 @@ The reviews of 2026-12-18 and 2026-12-22 changed what the graph query engine doe
 - `components/mee-pdn/graph-query-engine/materialization-interface`: versions, materializations, events, the partly written key, grants, clearing up.
 - `components/mee-pdn/graph-query-engine/queries`: a client's handle is held to its grant.
 - `components/mee-pdn/graph-query-engine/storage`: registering again changes nothing for the same version and ontology.
+- `components/mee-pdn/graph-query-engine/vector-index`: a search reaches only the partitions of its reader.
 
 The pod-tools' own capabilities are changed in the open change `pod-tools`.
 
@@ -32,7 +34,6 @@ The pod-tools' own capabilities are changed in the open change `pod-tools`.
 - The data access layer (ADR-0022), which is the maintainer's to build. The change `pod-tools` has a stand-in for it.
 - A store for private records (ADR-0020, DR-1, open).
 - A time-ordered index, agreed on 2026-12-18. LadybugDB's secondary index answers exact matches only, so it can't serve a page read newest first.
-- Grants on search by meaning. The vector index takes no partition and answers from all it holds. It has to be held to grants before an assistant searches by meaning ([ADR-0019](../../specs/architecture/adr/0019-pods-read-through-a-graph-query-engine.md), DR-3).
 
 ## Impact
 
