@@ -6,4 +6,4 @@ A [User](user.md)'s software application responsible for data sharing among the 
 
 ## Details
 
-See the Identity Agents paper https://github.com/MeeFoundation/papers/blob/main/identity-agents/identity-agents.pdf 
+See the Identity Agents paper https://github.com/MeeFoundation/tmf-papers/blob/main/identity-agents/identity-agents.pdf 
