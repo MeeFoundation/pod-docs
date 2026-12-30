@@ -1,6 +1,6 @@
 # North Star
 
-Where the Mee identity agent project is headed. See our [identity agents](https://idagent.mee.foundation/identity-agents.pdf) paper.
+Where the Elepod project is headed. Elepod builds on our work on identity agents. See our [identity agents](https://idagent.mee.foundation/identity-agents.pdf) paper.
 
 ## Vision
 
@@ -24,9 +24,9 @@ Meet people where they are and lead them to a better future.
 
 * For example "where they are" means the agent imports the person's contacts (e.g. from Apple Contacts). "A better future" means the person now has the ability to make selected contacts auto-updating by inviting the other person to use Mee. 
 
-## What's a Mee identity agent? (MIA)
+## What's Elepod?
 
-MIA is a software application that runs on your devices, with minimal use of cloud-based servers. It has the following components:
+Elepod is a software application that runs on your devices, with minimal use of cloud-based servers. It has the following components:
 
 * A UI that allows the user to (i) view, update, organize their personal information held in a local datastore and/or in other PDN nodes, (ii) share with others in *pods* and (iii) manage *integrations*.
 * The user's data is stored in a personal datastore within the application. It adheres to the Persona ontology.
@@ -36,7 +36,7 @@ MIA is a software application that runs on your devices, with minimal use of clo
 
 ## Features
 
-Over time we will add features to the agent. We need to sort them into the [roadmap](https://plane.mee.foundation/mee/projects/c7ef98b7-8daf-4db3-9849-cf6a9c8a765d/issues/).
+Over time we will add features to Elepod. We need to sort them into the [roadmap](https://plane.mee.foundation/mee/projects/c7ef98b7-8daf-4db3-9849-cf6a9c8a765d/issues/).
 
 | **Feature** | **Description** |
 |---------|-------------|
