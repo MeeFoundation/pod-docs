@@ -69,7 +69,7 @@ The `pdn-mobile` facade and the `pdn-sdk` artifacts that package it. Networking,
 
 ## mobile-common
 
-The shared React Native code of the Tellipod app. Networking, sync and storage come from `sdk`.
+The shared React Native code of the Elepod app. Networking, sync and storage come from `sdk`.
 
 | Layer | Technology |
 | --- | --- |
