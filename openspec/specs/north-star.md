@@ -1,6 +1,6 @@
 # North Star
 
-Where the Elepod project is headed. Elepod builds on our work on identity agents. See our [identity agents](https://idagent.mee.foundation/identity-agents.pdf) paper.
+Where the Elepod project is headed. Elepod builds on our work on identity agents. See our [identity agents](https://github.com/MeeFoundation/tmf-papers/blob/main/identity-agents/identity-agents.pdf) paper.
 
 ## Vision
 
